@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 import express from "express";
-import db from "./config/database.js";
+import db from "./src/config/database.js";
 import cors from "cors";
 import { userRouter } from "./src/routes/add.js";
 import { adminRouter } from "./src/routes/admin.js";
