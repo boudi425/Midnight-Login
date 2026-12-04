@@ -1,6 +1,5 @@
-import { Mars, Popcorn, Venus } from "lucide-react";
+import { Mars, Venus } from "lucide-react";
 import chessLogo from "./assets/chess.png";
-import lichess from "./assets/lichess.svg";
 import Popup from "./cardPopup.tsx"
 import { useState } from "react";
 import { motion } from "motion/react";

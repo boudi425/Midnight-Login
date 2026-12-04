@@ -11,7 +11,6 @@ export type dataRes = {
         bullet: number
     }
 }
-import pfpIcon from "./assets/pfp.jpg";
 import { motion, AnimatePresence } from "motion/react";
 import GradientAvatar from "./GradientAvatar.tsx";
 import {ArrowUpRight, Mars, Venus, CircleCheck, Info } from "lucide-react"
@@ -20,12 +19,6 @@ import blitz from "./assets/blitz.png";
 import bullet from "./assets/bullet.png";
 import chess_com from "./assets/chess_com_png.png";
 import { useState, useEffect } from "react";
-/*
-
-
-
-
-*/
 export default function PopUP(props: {data: dataRes | null, visible: boolean, func: () => void}) {
     const [errorMsg, setErrorMsg] = useState("");
     const [confirmed, setConfirmed] = useState(false);
