@@ -32,7 +32,8 @@ export default function LoginPage( props: { ref: React.Ref<HTMLDivElement> }) {
             platform_username: chessUsername,
         }
         // const { username, gender, platform, platform_username } = req.body;
-        const data = await fetch("http://localhost:3000/api/add", {
+        const URL = import.meta.env.BACKEND_URL || "http://localhost:3000";
+        const data = await fetch(`${URL}/api/add`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

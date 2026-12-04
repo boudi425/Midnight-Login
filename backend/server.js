@@ -11,7 +11,7 @@ app.use(express.json());
 const PORT = process.env.PORT || 3000;
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: dotenv.config().parsed.FRONTEND_URL,
     credentials: true,
   }),
 );
