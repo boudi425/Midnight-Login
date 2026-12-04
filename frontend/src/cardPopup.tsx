@@ -18,6 +18,7 @@ import rapid from "./assets/rapid.png";
 import blitz from "./assets/blitz.png";
 import bullet from "./assets/bullet.png";
 import chess_com from "./assets/chess_com_png.png";
+import lichess from "./assets/lichess.png";
 import { useState, useEffect } from "react";
 
 
@@ -88,7 +89,7 @@ export default function PopUP(props: {data: dataRes | null, visible: boolean, fu
                     </div>
                     <div className="flex flex-col items-center justify-center gap-1 my-2 bg-white/5 border border-white/10 rounded-xl p-4">
                         <div className="flex items-center justify-center gap-4">
-                            <GradientAvatar src={props.data?.body_data.avatar} alt="Profile Picture" size="lg" />
+                            <GradientAvatar src={props.data?.body_data.avatar || lichess} alt="Profile Picture" size="lg" />
                             <p className="text-lg font-semibold">@{props.data?.body_data.platform_username}</p>
                         </div>
                         <div className="flex items-center justify-center gap-2 text-lg">
@@ -114,7 +115,7 @@ export default function PopUP(props: {data: dataRes | null, visible: boolean, fu
                 </div>
                 <div className="h-px bg-slate-600"/>
                 <div className="flex items-center gap-4 mt-4">
-                    <GradientAvatar src={props.data?.body_data.avatar} alt="Profile Picture" size="xl" />
+                    <GradientAvatar src={props.data?.body_data.avatar || lichess} alt="Profile Picture" size="xl" />
                     <div>
                         <p className="text-lg font-semibold flex items-center gap-1">@{props.data?.body_data.username} <CircleCheck className="text-emerald-500 size-4" /></p>
                         <p className="hover:underline hover:cursor-pointer flex items-center">{props.data?.body_data.platform_username} <ArrowUpRight /></p>
