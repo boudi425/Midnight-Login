@@ -35,9 +35,9 @@ export async function usersController(req, res) {
         const data = await response.json();
         const ratingStats = await ratingData.json();
         const { avatar, name } = data;
-        const rapid = ratingStats.chess_rapid ? ratingStats.chess_rapid.best.rating : 400;
-        const blitz = ratingStats.chess_blitz ? ratingStats.chess_blitz.best.rating : 400;
-        const bullet = ratingStats.chess_bullet ? ratingStats.chess_bullet.best.rating : 400;
+        const rapid = ratingStats.chess_rapid?.best?.rating || 400;
+        const blitz = ratingStats.chess_blitz?.best?.rating || 400;
+        const bullet = ratingStats.chess_bullet?.best?.rating || 400;
         const body_data = {
             username: username,
             full_name: name,
