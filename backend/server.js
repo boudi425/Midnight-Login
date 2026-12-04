@@ -2,8 +2,8 @@ import dotenv from "dotenv";
 import express from "express";
 import db from "./config/database.js";
 import cors from "cors";
-import { userRouter } from "./routes/add.js";
-import { adminRouter } from "./routes/admin.js";
+import { userRouter } from "./src/routes/add.js";
+import { adminRouter } from "./src/routes/admin.js";
 const app = express();
 dotenv.config();
 app.use(express.json());
@@ -11,7 +11,7 @@ app.use(express.json());
 const PORT = process.env.PORT || 3000;
 app.use(
   cors({
-    origin: dotenv.config().parsed.FRONTEND_URL,
+    origin: process.env.FRONTEND_URL,
     credentials: true,
   }),
 );

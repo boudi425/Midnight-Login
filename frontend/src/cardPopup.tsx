@@ -19,6 +19,10 @@ import blitz from "./assets/blitz.png";
 import bullet from "./assets/bullet.png";
 import chess_com from "./assets/chess_com_png.png";
 import { useState, useEffect } from "react";
+
+
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
+
 export default function PopUP(props: {data: dataRes | null, visible: boolean, func: () => void}) {
     const [errorMsg, setErrorMsg] = useState("");
     const [confirmed, setConfirmed] = useState(false);
@@ -36,7 +40,7 @@ export default function PopUP(props: {data: dataRes | null, visible: boolean, fu
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-            const confirm = await fetch("http://localhost:3000/api/confirm",
+            const confirm = await fetch(`${BACKEND_URL}/api/confirm`,
                 {
                     method: "POST",
                     headers: {

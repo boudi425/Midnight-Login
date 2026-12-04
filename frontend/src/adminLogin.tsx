@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 
 const TOKEN_KEY = "midnight_admin_token";
-
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
 export default function AdminLogin(props: { onGranted: () => void }) {
     const [password, setPassword] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
@@ -14,7 +14,7 @@ export default function AdminLogin(props: { onGranted: () => void }) {
         setErrorMessage("");
         setIsLoading(true);
         try {
-            const response = await fetch("http://localhost:3000/api/admin/login", {
+            const response = await fetch(`${BACKEND_URL}/api/admin/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ password }),

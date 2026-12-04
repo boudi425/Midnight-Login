@@ -7,6 +7,7 @@ import bulletIcon from "./assets/bullet.png";
 import chessCom from "./assets/chess_com_png.png";
 
 const TOKEN_KEY = "midnight_admin_token";
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
 
 export type Player = {
     username: string;
@@ -51,7 +52,7 @@ export default function AdminDashboard(props: { onExit: () => void }) {
         let cancelled = false;
         async function loadPlayers() {
             try {
-                const response = await fetch("http://localhost:3000/api/admin/players", {
+                const response = await fetch(`${BACKEND_URL}/api/admin/players`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 const data = await response.json();

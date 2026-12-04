@@ -4,6 +4,8 @@ import Popup from "./cardPopup.tsx"
 import { useState } from "react";
 import { motion } from "motion/react";
 import type { dataRes } from "./cardPopup.tsx"
+
+
 export default function LoginPage( props: { ref: React.Ref<HTMLDivElement> }) {
     const [discordUsername, setDiscordUsername] = useState("");
     const [activeGender, setActiveGender] = useState<"male" | "female" | null>(null);
@@ -32,7 +34,7 @@ export default function LoginPage( props: { ref: React.Ref<HTMLDivElement> }) {
             platform_username: chessUsername,
         }
         // const { username, gender, platform, platform_username } = req.body;
-        const URL = import.meta.env.BACKEND_URL || "http://localhost:3000";
+        const URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
         const data = await fetch(`${URL}/api/add`, {
             method: "POST",
             headers: {
