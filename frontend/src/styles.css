@@ -1,0 +1,911 @@
+﻿/* ==========================================================================
+   Midnight Chess â€” Design System
+   ==========================================================================
+   A premium, modern, minimal CSS design system built around a sophisticated
+   midnight aesthetic. All colors, spacing, shadows, and typography are
+   exposed as CSS custom properties for reuse across the entire application.
+
+   TABLE OF CONTENTS
+   1. CSS Custom Properties â€” Color Palette
+   2. CSS Custom Properties â€” Backgrounds & Gradients
+   3. CSS Custom Properties â€” Shadows & Depth
+   4. CSS Custom Properties â€” Typography
+   5. CSS Custom Properties â€” Component Tokens
+   6. Global Reset & Base Styles
+   7. Typography Utilities
+   8. Background Utilities
+   9. Shadow Utilities
+   10. Component Base Styles (buttons, inputs, cards, panels)
+   11. Accessibility & Focus States
+   12. Responsive Utilities
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. CSS Custom Properties â€” Color Palette
+   -------------------------------------------------------------------------- */
+
+:root {
+  /* â”€â”€ Primary backgrounds â”€â”€ */
+  --mc-bg-primary: #0a0b16;        /* Deep midnight navy */
+  --mc-bg-secondary: #0f1221;      /* Dark blue */
+  --mc-bg-surface: #161a2e;        /* Slightly lighter navy (cards, panels) */
+  --mc-bg-surface-elevated: #1e2338; /* Elevated surface */
+  --mc-bg-panel: #21283d;          /* Panel / modal surface */
+  --mc-bg-near-black: #050508;     /* Near-black tone */
+
+  /* â”€â”€ Accent colors â”€â”€ */
+  --mc-accent-electric-blue: #3b82f6; /* Modern electric blue */
+  --mc-accent-electric-blue-hover: #2563eb;
+  --mc-accent-indigo: #6366f1;      /* Subtle indigo */
+  --mc-accent-indigo-hover: #4f46e5;
+  --mc-accent-violet: #8b5cf6;      /* Muted violet */
+  --mc-accent-violet-hover: #7c3aed;
+
+  /* â”€â”€ Accent surface / glow tints (low opacity for glows) â”€â”€ */
+  --mc-accent-glow-blue: rgba(59, 130, 246, 0.10);
+  --mc-accent-glow-indigo: rgba(99, 102, 241, 0.10);
+  --mc-accent-glow-violet: rgba(139, 92, 246, 0.10);
+
+
+  /* â”€â”€ Text â”€â”€ */
+  --mc-text-primary: #ffffff;       /* Crisp white */
+  --mc-text-secondary: #94a3b8;     /* Soft gray (slate-400) */
+  --mc-text-muted: #64748b;         /* Muted text (slate-500) */
+  --mc-text-inverse: #0f172a;       /* Text on light surfaces */
+  --mc-text-on-accent: #ffffff;     /* Text on accent backgrounds */
+
+  /* â”€â”€ Light surfaces â”€â”€ */
+  --mc-surface-light: #ffffff;      /* Pure white */
+  --mc-surface-off-white: #f8fafc;  /* Subtle off-white */
+  --mc-surface-selected: #e2e8f0;   /* Selected component surface */
+
+  /* â”€â”€ Borders â”€â”€ */
+  --mc-border-color: rgba(255, 255, 255, 0.08);   /* Subtle translucent white */
+  --mc-border-color-hover: rgba(255, 255, 255, 0.16);
+  --mc-border-color-accent: rgba(59, 130, 246, 0.35);
+  --mc-border-color-input: rgba(255, 255, 255, 0.12);
+  --mc-border-width: 1px;
+  --mc-border-style: solid;
+
+  /* â”€â”€ State colors â”€â”€ */
+  --mc-state-success: #34d399;
+  --mc-state-warning: #fbbf24;
+  --mc-state-error: #f87171;
+  --mc-state-info: #60a5fa;
+}
+/* --------------------------------------------------------------------------
+   Tailwind Theme Integration
+   --------------------------------------------------------------------------
+   Maps Midnight Chess design tokens to Tailwind v4 theme keys so they are
+   available as native Tailwind utilities (e.g. bg-mc-bg-primary,
+   p-mc-space-4, font-mc-sans, shadow-mc-lg, rounded-mc-md, duration-mc-base).
+   -------------------------------------------------------------------------- */
+
+@theme {
+  /* â”€â”€ Colors â”€â”€ */
+  --color-mc-bg-primary: var(--mc-bg-primary);
+  --color-mc-bg-secondary: var(--mc-bg-secondary);
+  --color-mc-bg-surface: var(--mc-bg-surface);
+  --color-mc-bg-surface-elevated: var(--mc-bg-surface-elevated);
+  --color-mc-bg-panel: var(--mc-bg-panel);
+  --color-mc-bg-near-black: var(--mc-bg-near-black);
+
+  --color-mc-accent-electric-blue: var(--mc-accent-electric-blue);
+  --color-mc-accent-electric-blue-hover: var(--mc-accent-electric-blue-hover);
+  --color-mc-accent-indigo: var(--mc-accent-indigo);
+  --color-mc-accent-indigo-hover: var(--mc-accent-indigo-hover);
+  --color-mc-accent-violet: var(--mc-accent-violet);
+  --color-mc-accent-violet-hover: var(--mc-accent-violet-hover);
+
+  --color-mc-text-primary: var(--mc-text-primary);
+  --color-mc-text-secondary: var(--mc-text-secondary);
+  --color-mc-text-muted: var(--mc-text-muted);
+  --color-mc-text-inverse: var(--mc-text-inverse);
+  --color-mc-text-on-accent: var(--mc-text-on-accent);
+
+  --color-mc-surface-light: var(--mc-surface-light);
+  --color-mc-surface-off-white: var(--mc-surface-off-white);
+  --color-mc-surface-selected: var(--mc-surface-selected);
+
+  --color-mc-border-color: var(--mc-border-color);
+  --color-mc-border-color-hover: var(--mc-border-color-hover);
+  --color-mc-border-color-accent: var(--mc-border-color-accent);
+  --color-mc-border-color-input: var(--mc-border-color-input);
+
+  --color-mc-state-success: var(--mc-state-success);
+  --color-mc-state-warning: var(--mc-state-warning);
+  --color-mc-state-error: var(--mc-state-error);
+  --color-mc-state-info: var(--mc-state-info);
+
+  /* â”€â”€ Typography â”€â”€ */
+  --font-sans: var(--mc-font-family);
+  --font-mono: var(--mc-font-family-mono);
+
+  --text-xs: var(--mc-text-xs);
+  --text-sm: var(--mc-text-sm);
+  --text-base: var(--mc-text-base);
+  --text-lg: var(--mc-text-lg);
+  --text-xl: var(--mc-text-xl);
+  --text-2xl: var(--mc-text-2xl);
+  --text-3xl: var(--mc-text-3xl);
+  --text-4xl: var(--mc-text-4xl);
+  --text-5xl: var(--mc-text-5xl);
+  --text-6xl: var(--mc-text-6xl);
+
+  --leading-none: var(--mc-leading-none);
+  --leading-tight: var(--mc-leading-tight);
+  --leading-normal: var(--mc-leading-normal);
+  --leading-relaxed: var(--mc-leading-relaxed);
+  --leading-loose: var(--mc-leading-loose);
+
+  --tracking-tight: var(--mc-tracking-tight);
+  --tracking-normal: var(--mc-tracking-normal);
+  --tracking-wide: var(--mc-tracking-wide);
+  --tracking-wider: var(--mc-tracking-wider);
+
+  --font-weight-light: var(--mc-font-weight-light);
+  --font-weight-normal: var(--mc-font-weight-normal);
+  --font-weight-medium: var(--mc-font-weight-medium);
+  --font-weight-semibold: var(--mc-font-weight-semibold);
+  --font-weight-bold: var(--mc-font-weight-bold);
+  /* ── Spacing ── */
+  --spacing-0: var(--mc-space-0);
+  --spacing-px: var(--mc-space-px);
+  --spacing-1: var(--mc-space-1);
+  --spacing-2: var(--mc-space-2);
+  --spacing-3: var(--mc-space-3);
+  --spacing-4: var(--mc-space-4);
+  --spacing-5: var(--mc-space-5);
+  --spacing-6: var(--mc-space-6);
+  --spacing-8: var(--mc-space-8);
+  --spacing-10: var(--mc-space-10);
+  --spacing-12: var(--mc-space-12);
+  --spacing-16: var(--mc-space-16);
+  --spacing-20: var(--mc-space-20);
+  --spacing-24: var(--mc-space-24);
+
+  /* ── Border radius ── */
+  --radius-none: var(--mc-radius-none);
+  --radius-sm: var(--mc-radius-sm);
+  --radius-md: var(--mc-radius-md);
+  --radius-lg: var(--mc-radius-lg);
+  --radius-xl: var(--mc-radius-xl);
+  --radius-2xl: var(--mc-radius-2xl);
+  --radius-full: var(--mc-radius-full);
+
+  /* ── Box shadow ── */
+  --shadow-sm: var(--mc-shadow-sm);
+  --shadow-md: var(--mc-shadow-md);
+  --shadow-lg: var(--mc-shadow-lg);
+  --shadow-xl: var(--mc-shadow-xl);
+  --shadow-blue-sm: var(--mc-shadow-blue-sm);
+  --shadow-blue-md: var(--mc-shadow-blue-md);
+  --shadow-blue-lg: var(--mc-shadow-blue-lg);
+  --shadow-inner: var(--mc-shadow-inner);
+  --shadow-inner-focus: var(--mc-shadow-inner-focus);
+  --shadow-hover-sm: var(--mc-shadow-hover-sm);
+  --shadow-hover-md: var(--mc-shadow-hover-md);
+  --shadow-hover-lg: var(--mc-shadow-hover-lg);
+  --shadow-hover-blue: var(--mc-shadow-hover-blue);
+
+  /* ── Transition duration ── */
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 350ms;
+  --duration-slower: 500ms;
+
+  /* ── Easing ── */
+  --ease-out: var(--mc-ease-out);
+  --ease-in-out: var(--mc-ease-in-out);
+
+  /* ── Z-index ── */
+  --z-dropdown: var(--mc-z-dropdown);
+  --z-sticky: var(--mc-z-sticky);
+  --z-fixed: var(--mc-z-fixed);
+  --z-modal-backdrop: var(--mc-z-modal-backdrop);
+  --z-modal: var(--mc-z-modal);
+  --z-popover: var(--mc-z-popover);
+  --z-tooltip: var(--mc-z-tooltip);
+}
+
+/* --------------------------------------------------------------------------
+   2. CSS Custom Properties â€” Backgrounds & Gradients
+   -------------------------------------------------------------------------- */
+
+:root {
+  /* â”€â”€ Smooth midnight-blue linear gradient â”€â”€ */
+  --mc-gradient-linear:
+    linear-gradient(135deg, var(--mc-bg-primary) 0%, var(--mc-bg-secondary) 55%, var(--mc-bg-surface) 100%);
+
+  /* â”€â”€ Subtle radial gradient with blue and violet accents â”€â”€ */
+  --mc-gradient-radial:
+    radial-gradient(
+      600px circle at var(--mc-radial-x, 50%) var(--mc-radial-y, 50%),
+      rgba(99, 102, 241, 0.08) 0%,
+      rgba(139, 92, 246, 0.05) 40%,
+      transparent 70%
+    );
+
+  /* â”€â”€ Layered gradients for depth â”€â”€ */
+  --mc-gradient-layered:
+    linear-gradient(180deg, var(--mc-bg-primary), var(--mc-bg-secondary)),
+    radial-gradient(800px circle at top right, var(--mc-accent-glow-blue), transparent 45%),
+    radial-gradient(600px circle at bottom left, var(--mc-accent-glow-violet), transparent 40%);
+
+  /* â”€â”€ Optional soft ambient lighting effect â”€â”€ */
+  --mc-gradient-ambient:
+    radial-gradient(900px circle at var(--mc-ambient-x, 50%) var(--mc-ambient-y, 50%),
+      rgba(255, 255, 255, 0.04) 0%,
+      transparent 55%);
+
+  /* â”€â”€ Accent gradient (for buttons / highlights) â”€â”€ */
+  --mc-gradient-accent:
+    linear-gradient(135deg, var(--mc-accent-electric-blue) 0%, var(--mc-accent-violet) 100%);
+}
+
+/* --------------------------------------------------------------------------
+   3. CSS Custom Properties â€” Shadows & Depth
+   -------------------------------------------------------------------------- */
+
+:root {
+  /* â”€â”€ Depth shadows (deep, refined) â”€â”€ */
+  --mc-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.55), 0 0 1px 0 rgb(0 0 0 / 0.4);
+  --mc-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.6), 0 2px 4px -2px rgb(0 0 0 / 0.45);
+  --mc-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.7), 0 4px 6px -4px rgb(0 0 0 / 0.5);
+  --mc-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.8), 0 8px 10px -6px rgb(0 0 0 / 0.6);
+
+  /* â”€â”€ Soft blue-tinted shadows for highlighted elements â”€â”€ */
+  --mc-shadow-blue-sm: 0 0 8px rgba(59, 130, 246, 0.12);
+  --mc-shadow-blue-md: 0 0 16px rgba(59, 130, 246, 0.16), 0 4px 6px -1px rgb(0 0 0 / 0.4);
+  --mc-shadow-blue-lg: 0 0 24px rgba(59, 130, 246, 0.18), 0 8px 12px -2px rgb(0 0 0 / 0.5);
+
+  /* â”€â”€ Subtle inner shadows for input fields / recessed components â”€â”€ */
+  --mc-shadow-inner: inset 0 1px 2px 0 rgb(0 0 0 / 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --mc-shadow-inner-focus: inset 0 1px 2px 0 rgb(0 0 0 / 0.45),
+    inset 0 0 0 1px var(--mc-accent-electric-blue);
+
+  /* â”€â”€ Hover shadows (elevation) â”€â”€ */
+  --mc-shadow-hover-sm: 0 4px 8px -2px rgb(0 0 0 / 0.65);
+  --mc-shadow-hover-md: 0 12px 20px -4px rgb(0 0 0 / 0.75);
+  --mc-shadow-hover-lg: 0 24px 32px -6px rgb(0 0 0 / 0.85);
+  --mc-shadow-hover-blue: 0 0 20px rgba(59, 130, 246, 0.2),
+    0 12px 20px -4px rgb(0 0 0 / 0.65);
+}
+/* --------------------------------------------------------------------------
+   4. CSS Custom Properties â€” Typography
+   -------------------------------------------------------------------------- */
+
+:root {
+  /* â”€â”€ Font family â”€â”€ */
+  --mc-font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mc-font-family-mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas,
+    "Liberation Mono", monospace;
+
+  /* â”€â”€ Font sizes â”€â”€ */
+  --mc-text-xs: 0.75rem;      /* 12px */
+  --mc-text-sm: 0.875rem;     /* 14px */
+  --mc-text-base: 1rem;       /* 16px */
+  --mc-text-lg: 1.125rem;     /* 18px */
+  --mc-text-xl: 1.25rem;      /* 20px */
+  --mc-text-2xl: 1.5rem;      /* 24px */
+  --mc-text-3xl: 1.875rem;    /* 30px */
+  --mc-text-4xl: 2.25rem;     /* 36px */
+  --mc-text-5xl: 3rem;        /* 48px */
+  --mc-text-6xl: 3.75rem;     /* 60px */
+
+  /* â”€â”€ Line heights â”€â”€ */
+  --mc-leading-none: 1;
+  --mc-leading-tight: 1.25;
+  --mc-leading-normal: 1.5;
+  --mc-leading-relaxed: 1.75;
+  --mc-leading-loose: 2;
+
+  /* â”€â”€ Letter spacing â”€â”€ */
+  --mc-tracking-tight: -0.02em;
+  --mc-tracking-normal: 0;
+  --mc-tracking-wide: 0.04em;
+  --mc-tracking-wider: 0.08em;
+
+  /* â”€â”€ Font weights â”€â”€ */
+  --mc-font-weight-light: 300;
+  --mc-font-weight-normal: 400;
+  --mc-font-weight-medium: 500;
+  --mc-font-weight-semibold: 600;
+  --mc-font-weight-bold: 700;
+}
+
+/* --------------------------------------------------------------------------
+   5. CSS Custom Properties â€” Component Tokens
+   -------------------------------------------------------------------------- */
+
+:root {
+  /* â”€â”€ Border radius â”€â”€ */
+  --mc-radius-none: 0;
+  --mc-radius-sm: 4px;
+  --mc-radius-md: 8px;
+  --mc-radius-lg: 12px;
+  --mc-radius-xl: 16px;
+  --mc-radius-2xl: 20px;
+  --mc-radius-full: 9999px;
+
+  /* â”€â”€ Spacing â”€â”€ */
+  --mc-space-0: 0;
+  --mc-space-px: 1px;
+  --mc-space-1: 0.25rem;   /* 4px */
+  --mc-space-2: 0.5rem;    /* 8px */
+  --mc-space-3: 0.75rem;   /* 12px */
+  --mc-space-4: 1rem;      /* 16px */
+  --mc-space-5: 1.25rem;   /* 20px */
+  --mc-space-6: 1.5rem;    /* 24px */
+  --mc-space-8: 2rem;      /* 32px */
+  --mc-space-10: 2.5rem;   /* 40px */
+  --mc-space-12: 3rem;     /* 48px */
+  --mc-space-16: 4rem;     /* 64px */
+  --mc-space-20: 5rem;     /* 80px */
+  --mc-space-24: 6rem;     /* 96px */
+
+  /* â”€â”€ Transitions & animation durations â”€â”€ */
+  --mc-transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --mc-transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --mc-transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
+  --mc-transition-slower: 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  --mc-ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --mc-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* â”€â”€ Z-index scale â”€â”€ */
+  --mc-z-dropdown: 100;
+  --mc-z-sticky: 200;
+  --mc-z-fixed: 300;
+  --mc-z-modal-backdrop: 400;
+  --mc-z-modal: 500;
+  --mc-z-popover: 600;
+  --mc-z-tooltip: 700;
+}
+
+/* ==========================================================================
+   6. Global Reset & Base Styles
+   ========================================================================== */
+
+/* â”€â”€ CSS Reset â”€â”€ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  tab-size: 4;
+}
+
+body {
+  margin: 0;
+  font-family: var(--mc-font-family);
+  font-size: var(--mc-text-base);
+  font-weight: var(--mc-font-weight-normal);
+  line-height: var(--mc-leading-normal);
+  color: var(--mc-text-primary);
+  background: var(--mc-bg-primary);
+  background-image: var(--mc-gradient-radial);
+  background-attachment: fixed;
+  background-size: cover;
+  min-height: 100vh;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* â”€â”€ Headings â”€â”€ */
+.heading {
+  font-weight: var(--mc-font-weight-semibold);
+  line-height: var(--mc-leading-tight);
+  color: var(--mc-text-primary);
+  letter-spacing: var(--mc-tracking-tight);
+}
+
+.heading-1 { font-size: var(--mc-text-5xl); }
+.heading-2 { font-size: var(--mc-text-4xl); }
+.heading-3 { font-size: var(--mc-text-3xl); }
+.heading-4 { font-size: var(--mc-text-2xl); }
+.heading-5 { font-size: var(--mc-text-xl); }
+.heading-6 { font-size: var(--mc-text-lg); }
+
+/* â”€â”€ Body text variants â”€â”€ */
+.body-text {
+  margin-bottom: var(--mc-space-4);
+  color: var(--mc-text-secondary);
+}
+
+.lead {
+  font-size: var(--mc-text-lg);
+  line-height: var(--mc-leading-relaxed);
+  color: var(--mc-text-secondary);
+  max-width: 65ch;
+}
+
+.text-sm { font-size: var(--mc-text-sm); }
+.text-lg { font-size: var(--mc-text-lg); }
+.text-xl { font-size: var(--mc-text-xl); }
+
+.text-secondary { color: var(--mc-text-secondary); }
+.text-muted { color: var(--mc-text-muted); }
+.text-primary { color: var(--mc-text-primary); }
+.text-inverse { color: var(--mc-text-inverse); }
+
+/* â”€â”€ Links â”€â”€ */
+.link {
+  color: var(--mc-accent-electric-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color var(--mc-transition-fast);
+}
+
+.link:hover { color: var(--mc-accent-electric-blue-hover); }
+
+.link:focus-visible {
+  outline: 2px solid var(--mc-accent-electric-blue);
+  outline-offset: 2px;
+  border-radius: var(--mc-radius-sm);
+}
+
+/* â”€â”€ Lists â”€â”€ */
+.list {
+  margin-left: var(--mc-space-6);
+  margin-bottom: var(--mc-space-4);
+  color: var(--mc-text-secondary);
+}
+
+.list-item { margin-bottom: var(--mc-space-1); }
+
+/* â”€â”€ Media â”€â”€ */
+.media {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* ── Image size variants ── */
+.media-xs { width: 16px; height: 16px; }
+.media-sm { width: 24px; height: 24px; }
+.media-md { width: 48px; height: 48px; }
+.media-lg { width: 64px; height: 64px; }
+.media-xl { width: 96px; height: 96px; }
+
+/* ── Logo / brand image (contained, never stretched) ── */
+.logo {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* ── Avatar / profile image (circular) ── */
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--mc-radius-full);
+  object-fit: cover;
+  background: var(--mc-bg-surface-elevated);
+}
+
+.avatar-sm { width: 24px; height: 24px; }
+.avatar-md { width: 40px; height: 40px; }
+.avatar-lg { width: 48px; height: 48px; }
+.avatar-xl { width: 64px; height: 64px; }
+
+/* ── Gradient border avatar (primary button gradient) ──
+   Wraps any avatar in a gradient ring using the exact same gradient as
+   .btn-primary (electric blue → violet via --mc-gradient-accent).
+   Works with the existing .avatar size variants.
+   Usage: <div class="avatar-gradient-border"><img class="avatar avatar-md" src="..." /></div>
+   -------------------------------------------------------------------------- */
+.avatar-gradient-border {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mc-radius-full);
+  background: var(--mc-gradient-accent); /* identical to .btn-primary */
+  padding: 2px; /* border thickness */
+  box-sizing: border-box;
+  transition: box-shadow var(--mc-transition-fast);
+}
+
+.avatar-gradient-border:hover {
+  box-shadow: var(--mc-shadow-blue-md);
+}
+
+/* Center placeholder so only the gradient ring shows around the image */
+.avatar-gradient-border .avatar {
+  position: relative;
+  z-index: 1;
+  background: var(--mc-bg-surface-elevated);
+}
+
+/* ── Hero / cover image ── */
+.cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* â”€â”€ Tables â”€â”€ */
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-bottom: var(--mc-space-6);
+}
+
+.table-cell {
+  text-align: left;
+  padding: var(--mc-space-3) var(--mc-space-4);
+  border-bottom: var(--mc-border-width) var(--mc-border-style) var(--mc-border-color);
+  color: var(--mc-text-secondary);
+}
+
+.table-header {
+  font-weight: var(--mc-font-weight-semibold);
+  color: var(--mc-text-primary);
+  font-size: var(--mc-text-sm);
+  text-transform: uppercase;
+  letter-spacing: var(--mc-tracking-wide);
+}
+
+/* ==========================================================================
+   7. Background Utilities
+   ========================================================================== */
+
+.bg-midnight { background-color: var(--mc-bg-primary) !important; }
+.bg-dark-blue { background-color: var(--mc-bg-secondary) !important; }
+.bg-surface { background-color: var(--mc-bg-surface) !important; }
+.bg-surface-elevated { background-color: var(--mc-bg-surface-elevated) !important; }
+.bg-panel { background-color: var(--mc-bg-panel) !important; }
+.bg-near-black { background-color: var(--mc-bg-near-black) !important; }
+.bg-light { background-color: var(--mc-surface-light) !important; }
+.bg-off-white { background-color: var(--mc-surface-off-white) !important; }
+
+.bg-gradient-linear { background-image: var(--mc-gradient-linear) !important; }
+.bg-gradient-radial { background-image: var(--mc-gradient-radial) !important; }
+.bg-gradient-layered { background-image: var(--mc-gradient-layered) !important; }
+.bg-gradient-ambient { background-image: var(--mc-gradient-ambient) !important; }
+.bg-gradient-accent { background-image: var(--mc-gradient-accent) !important; }
+
+/* ==========================================================================
+   8. Shadow Utilities
+   ========================================================================== */
+
+.shadow-sm { box-shadow: var(--mc-shadow-sm); }
+.shadow-md { box-shadow: var(--mc-shadow-md); }
+.shadow-lg { box-shadow: var(--mc-shadow-lg); }
+.shadow-xl { box-shadow: var(--mc-shadow-xl); }
+
+.shadow-blue-sm { box-shadow: var(--mc-shadow-blue-sm); }
+.shadow-blue-md { box-shadow: var(--mc-shadow-blue-md); }
+.shadow-blue-lg { box-shadow: var(--mc-shadow-blue-lg); }
+
+.shadow-inner { box-shadow: var(--mc-shadow-inner); }
+.shadow-hover-sm { box-shadow: var(--mc-shadow-hover-sm); }
+.shadow-hover-md { box-shadow: var(--mc-shadow-hover-md); }
+.shadow-hover-lg { box-shadow: var(--mc-shadow-hover-lg); }
+.shadow-hover-blue { box-shadow: var(--mc-shadow-hover-blue); }
+
+/* ==========================================================================
+   9. Component Base Styles
+   ========================================================================== */
+
+/* â”€â”€ Buttons â”€â”€ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mc-space-2);
+  padding: var(--mc-space-3) var(--mc-space-6);
+  font-family: var(--mc-font-family);
+  font-size: var(--mc-text-base);
+  font-weight: var(--mc-font-weight-medium);
+  line-height: var(--mc-leading-normal);
+  color: var(--mc-text-primary);
+  background: var(--mc-bg-surface);
+  border: var(--mc-border-width) var(--mc-border-style) var(--mc-border-color);
+  border-radius: var(--mc-radius-full);
+  cursor: pointer;
+  transition:
+    background-color var(--mc-transition-fast),
+    border-color var(--mc-transition-fast),
+    box-shadow var(--mc-transition-fast),
+    transform var(--mc-transition-fast);
+  text-decoration: none;
+  user-select: none;
+}
+
+.btn:hover {
+  border-color: var(--mc-border-color-hover);
+  box-shadow: var(--mc-shadow-hover-sm);
+  transform: translateY(-1px);
+}
+
+.btn:active { transform: translateY(0); box-shadow: var(--mc-shadow-sm); }
+
+.btn:focus-visible {
+  outline: 2px solid var(--mc-accent-electric-blue);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* â”€â”€ Button variants â”€â”€ */
+.btn-primary {
+  background: var(--mc-gradient-accent);
+  border-color: transparent;
+  color: var(--mc-text-on-accent);
+  box-shadow: var(--mc-shadow-blue-sm);
+}
+
+.btn-primary:hover { box-shadow: var(--mc-shadow-blue-md); filter: brightness(1.05); }
+
+.btn-outline { background: transparent; }
+.btn-outline:hover { background: rgba(255, 255, 255, 0.03); }
+
+.btn-ghost { background: transparent; border-color: transparent; }
+.btn-ghost:hover { background: rgba(255, 255, 255, 0.05); }
+
+.btn-danger { background: var(--mc-state-error); border-color: transparent; color: var(--mc-text-primary); }
+
+.btn-sm { padding: var(--mc-space-2) var(--mc-space-4); font-size: var(--mc-text-sm); border-radius: var(--mc-radius-sm); }
+.btn-lg { padding: var(--mc-space-4) var(--mc-space-8); font-size: var(--mc-text-lg); border-radius: var(--mc-radius-lg); }
+.btn-block { width: 100%; }
+
+/* â”€â”€ Inputs â”€â”€ */
+.input {
+  width: 100%;
+  padding: var(--mc-space-3) var(--mc-space-4);
+  font-family: var(--mc-font-family);
+  font-size: var(--mc-text-base);
+  line-height: var(--mc-leading-normal);
+  color: var(--mc-text-primary);
+  background: var(--mc-bg-surface);
+  border: var(--mc-border-width) var(--mc-border-style) var(--mc-border-color-input);
+  border-radius: var(--mc-radius-md);
+  box-shadow: var(--mc-shadow-inner);
+  transition: border-color var(--mc-transition-fast), box-shadow var(--mc-transition-fast);
+}
+
+.input::placeholder { color: var(--mc-text-muted); opacity: 0.7; }
+
+.input:hover { border-color: var(--mc-border-color-hover); }
+
+.input:focus {
+  outline: none;
+  border-color: var(--mc-accent-electric-blue);
+  box-shadow: var(--mc-shadow-inner-focus);
+}
+
+.input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--mc-bg-secondary);
+}
+
+.form-select, .form-textarea { font-family: inherit; font-size: inherit; }
+
+/* â”€â”€ Label â”€â”€ */
+.form-label {
+  display: block;
+  font-size: var(--mc-text-sm);
+  font-weight: var(--mc-font-weight-medium);
+  color: var(--mc-text-secondary);
+  margin-bottom: var(--mc-space-2);
+}
+
+/* â”€â”€ Card â”€â”€ */
+.card {
+  position: relative;
+  background: var(--mc-bg-surface);
+  border: var(--mc-border-width) var(--mc-border-style) var(--mc-border-color);
+  border-radius: var(--mc-radius-lg);
+  box-shadow: var(--mc-shadow-lg);
+  transition:
+    border-color var(--mc-transition-base),
+    box-shadow var(--mc-transition-base),
+    transform var(--mc-transition-base);
+}
+.popup {
+  position: fixed;
+  background: var(--mc-bg-surface);
+  border: var(--mc-border-width) var(--mc-border-style) var(--mc-border-color);
+  border-radius: var(--mc-radius-lg);
+  box-shadow: var(--mc-shadow-lg);
+  transition:
+    border-color var(--mc-transition-base),
+    box-shadow var(--mc-transition-base),
+    transform var(--mc-transition-base);
+}
+
+.card:hover {
+  border-color: var(--mc-border-color-hover);
+  box-shadow: var(--mc-shadow-hover-md);
+}
+
+.card-padded { padding: var(--mc-space-6); }
+
+.card-header {
+  padding-bottom: var(--mc-space-4);
+  margin-bottom: var(--mc-space-4);
+  border-bottom: var(--mc-border-width) var(--mc-border-style) var(--mc-border-color);
+}
+
+.card-footer {
+  margin-top: var(--mc-space-4);
+  padding-top: var(--mc-space-4);
+  border-top: var(--mc-border-width) var(--mc-border-style) var(--mc-border-color);
+}
+
+/* â”€â”€ Panel â”€â”€ */
+.panel {
+  background: var(--mc-bg-panel);
+  border: var(--mc-border-width) var(--mc-border-style) var(--mc-border-color);
+  border-radius: var(--mc-radius-xl);
+  box-shadow: var(--mc-shadow-xl);
+}
+
+.panel-padded { padding: var(--mc-space-8); }
+
+/* â”€â”€ Container â”€â”€ */
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--mc-space-6);
+  padding-right: var(--mc-space-6);
+}
+
+/* â”€â”€ Section â”€â”€ */
+.section {
+  padding-top: var(--mc-space-12);
+  padding-bottom: var(--mc-space-12);
+}
+
+.section-sm {
+  padding-top: var(--mc-space-8);
+  padding-bottom: var(--mc-space-8);
+}
+
+.section-lg {
+  padding-top: var(--mc-space-16);
+  padding-bottom: var(--mc-space-16);
+}
+
+/* â”€â”€ Badge â”€â”€ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15em 0.6em;
+  font-size: var(--mc-text-xs);
+  font-weight: var(--mc-font-weight-medium);
+  line-height: 1;
+  color: var(--mc-text-primary);
+  background: var(--mc-bg-surface-elevated);
+  border: var(--mc-border-width) var(--mc-border-style) var(--mc-border-color);
+  border-radius: var(--mc-radius-full);
+  white-space: nowrap;
+}
+
+/* â”€â”€ Divider â”€â”€ */
+.divider {
+  height: var(--mc-border-width);
+  width: 100%;
+  margin: var(--mc-space-6) 0;
+  border: none;
+  background-color: var(--mc-border-color);
+}
+
+/* â”€â”€ Glass panel (subtle translucent surface) â”€â”€ */
+.glass {
+  background: rgba(22, 26, 46, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: var(--mc-border-width) var(--mc-border-style) rgba(255, 255, 255, 0.08);
+}
+
+/* ── 3-dot jumping loader (scale + jump) ── */
+@keyframes mc-dot-jump {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 1; }
+  50% { transform: translateY(-8px) scale(1.3); opacity: 0.8; }
+}
+
+/* ==========================================================================
+   10. Accessibility & Focus States
+   ========================================================================== */
+
+/* Skip link for keyboard users */
+.skip-link {
+  position: absolute;
+  top: -10000px;
+  left: 0;
+  z-index: var(--mc-z-tooltip);
+  padding: var(--mc-space-3) var(--mc-space-4);
+  background: var(--mc-accent-electric-blue);
+  color: var(--mc-text-primary);
+  font-weight: var(--mc-font-weight-semibold);
+  border-radius: var(--mc-radius-md);
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--mc-space-4);
+  left: var(--mc-space-4);
+}
+
+/* Focus-visible for interactive elements */
+:focus-visible {
+  outline: 2px solid var(--mc-accent-electric-blue);
+  outline-offset: 2px;
+  border-radius: var(--mc-radius-sm);
+}
+
+/* Reduce motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* High contrast mode support */
+@media (forced-colors: active) {
+  :root {
+    --mc-border-color: CanvasText;
+    --mc-text-primary: CanvasText;
+    --mc-bg-primary: Canvas;
+  }
+}
+
+/* ==========================================================================
+   11. Responsive Utilities
+   ========================================================================== */
+
+@media (max-width: 639px) {
+  .container {
+    padding-left: var(--mc-space-4);
+    padding-right: var(--mc-space-4);
+  }
+
+  .section {
+    padding-top: var(--mc-space-8);
+    padding-bottom: var(--mc-space-8);
+  }
+
+  .heading-1 { font-size: var(--mc-text-3xl); }
+  .heading-2 { font-size: var(--mc-text-2xl); }
+  .heading-3 { font-size: var(--mc-text-xl); }
+
+  .card-padded { padding: var(--mc-space-4); }
+  .panel-padded { padding: var(--mc-space-6); }
+
+  .btn-block { width: 100%; }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .container {
+    padding-left: var(--mc-space-8);
+    padding-right: var(--mc-space-8);
+  }
+}
+
+/* ==========================================================================
+   End of Midnight Chess Design System
+   ========================================================================== */
