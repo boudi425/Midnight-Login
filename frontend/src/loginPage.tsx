@@ -19,7 +19,7 @@ type DiscordSession = {
     } | null;
 };
 
-export default function LoginPage(props: { onOpenDashboard?: () => void }) {
+export default function LoginPage() {
     const [discordVerified, setDiscordVerified] = useState(false);
     const [discordData, setDiscordData] = useState<DiscordSession | null>(null);
     const [activeGender, setActiveGender] = useState<"male" | "female" | null>(null);

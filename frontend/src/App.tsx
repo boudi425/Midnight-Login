@@ -41,7 +41,7 @@ export default function App() {
     return <AdminDashboard onExit={leaveDashboard} />;
   }
   if (path === "/login" || path === "/login/") {
-    return <LoginPage onOpenDashboard={openUserDashboard} />;
+    return <LoginPage />;
   }
   if (path === "/user" || path === "/user/") {
     return <UserDashboard onRequireAuth={openLogin} />;
