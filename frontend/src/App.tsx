@@ -17,8 +17,12 @@ function usePath() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  const navigate = useCallback((to: string) => {
-    window.history.pushState({}, "", to);
+  const navigate = useCallback((to: string, options?: { replace?: boolean }) => {
+    if (options?.replace) {
+      window.history.replaceState({}, "", to);
+    } else {
+      window.history.pushState({}, "", to);
+    }
     setPath(to);
   }, []);
 
@@ -31,6 +35,7 @@ export default function App() {
   const openDashboard = useCallback(() => navigate("/admin/players"), [navigate]);
   const leaveDashboard = useCallback(() => navigate("/admin"), [navigate]);
   const openLogin = useCallback(() => navigate("/login"), [navigate]);
+  const openUserDashboard = useCallback(() => navigate("/user", { replace: true }), [navigate]);
 
   if (path === "/admin" || path === "/admin/") {
     return <AdminLogin onGranted={openDashboard} />;
@@ -40,7 +45,7 @@ export default function App() {
     return <AdminDashboard onExit={leaveDashboard} />;
   }
   if (path === "/login" || path === "/login/") {
-    return <LoginPage />;
+    return <LoginPage onAuthenticated={openUserDashboard} />;
   }
   if (path === "/user" || path === "/user/") {
     return <UserDashboard onRequireAuth={openLogin} />;

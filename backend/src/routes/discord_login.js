@@ -91,12 +91,25 @@ discordLoginRouter.get("/discord/callback", async (req, res) => {
             username: discordUser.username,
             avatar: discordUser.avatar
         };
+        let redirectPath = "/login?discord=connected";
+        try {
+            const existingPlayer = await db.execute(
+                "SELECT 1 FROM application_users WHERE discord_id = ? LIMIT 1",
+                [discordUser.id]
+            );
+            if (existingPlayer.rows.length > 0) {
+                redirectPath = "/user";
+            }
+        } catch (lookupError) {
+            console.error("Error checking existing player during OAuth callback:", lookupError);
+        }
+
         req.session.save((err) => {
             if (err) {
                 return res.status(500).send("session error");
             }
-        })
-        res.redirect(`${frontendUrl}/login?discord=connected`);
+            return res.redirect(`${frontendUrl}${redirectPath}`);
+        });
     } catch (error) {
         console.error("Error during Discord OAuth callback:", error);
         return res.status(500).send("Internal Server Error");
@@ -141,7 +154,7 @@ discordLoginRouter.get("/discord/me", async (req, res) => {
     }
 });
 
-discordLoginRouter.post("/logout", (req, res) => {
+function clearUserSession(req, res) {
     const cookieOptions = {
         httpOnly: true,
         secure: isProduction,
@@ -161,4 +174,26 @@ discordLoginRouter.post("/logout", (req, res) => {
         }
         return res.status(200).json({ success: true });
     });
+}
+
+discordLoginRouter.post("/logout", (req, res) => {
+    return clearUserSession(req, res);
+});
+
+discordLoginRouter.delete("/account", async (req, res) => {
+    const discordUser = req.session?.discordUser;
+    if (!discordUser?.id) {
+        return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    try {
+        await db.execute(
+            "DELETE FROM application_users WHERE discord_id = ?",
+            [discordUser.id]
+        );
+        return clearUserSession(req, res);
+    } catch (error) {
+        console.error("Error deleting account:", error);
+        return res.status(500).json({ error: "Failed to delete account" });
+    }
 });

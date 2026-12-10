@@ -19,7 +19,8 @@ type DiscordSession = {
     } | null;
 };
 
-export default function LoginPage() {
+export default function LoginPage(props: { onAuthenticated?: () => void }) {
+    const { onAuthenticated } = props;
     const [discordVerified, setDiscordVerified] = useState(false);
     const [discordData, setDiscordData] = useState<DiscordSession | null>(null);
     const [activeGender, setActiveGender] = useState<"male" | "female" | null>(null);
@@ -30,6 +31,7 @@ export default function LoginPage() {
     const [response, setResponse] = useState<dataRes | null>(null);
     const [showPopUp, setShowPopUp] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [isCheckingSession, setIsCheckingSession] = useState(true);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -43,13 +45,29 @@ export default function LoginPage() {
                 const res = await fetch(`${BACKEND_URL}/api/auth/discord/me`, {
                     credentials: "include",
                 });
-                if (!res.ok) return;
+                if (!res.ok) {
+                    if (!cancelled) setIsCheckingSession(false);
+                    return;
+                }
                 const data = await res.json();
-                if (cancelled || !data?.id) return;
-                setDiscordData(data);
-                setDiscordVerified(true);
+                if (cancelled) return;
+                if (data?.id) {
+                    if (data.player) {
+                        if (onAuthenticated) {
+                            onAuthenticated();
+                        } else {
+                            window.location.replace("/user");
+                        }
+                        return;
+                    }
+                    setDiscordData(data);
+                    setDiscordVerified(true);
+                }
             } catch {
                 // Ignore initial session check errors on login page
+            }
+            if (!cancelled) {
+                setIsCheckingSession(false);
             }
         }
         loadUserDiscord();
@@ -57,7 +75,7 @@ export default function LoginPage() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [onAuthenticated]);
     async function submitForm(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!discordData) {
@@ -113,6 +131,19 @@ export default function LoginPage() {
     async function handleDiscordConnect() {
         window.location.href = `${BACKEND_URL}/api/auth/discord`;
     }
+    if (isCheckingSession) {
+        return (
+            <div className="flex min-h-screen flex-col items-center justify-center px-4">
+                <div className="flex gap-2">
+                    <div className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-[mc-dot-jump_0.6s_infinite]"></div>
+                    <div className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-[mc-dot-jump_0.6s_infinite]" style={{ animationDelay: "0.2s" }}></div>
+                    <div className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-[mc-dot-jump_0.6s_infinite]" style={{ animationDelay: "0.4s" }}></div>
+                </div>
+                <p className="mt-4 text-sm text-white">Checking session...</p>
+            </div>
+        );
+    }
+
     return (
         <div className="flex min-h-screen flex-col items-center justify-center px-4 gap-4 relative">
             {isLoading && (

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertCircle, CircleCheck, Clock, Flag, LogOut, Megaphone, Trophy, UserRound } from "lucide-react";
+import { AlertCircle, CircleCheck, Clock, Flag, LogOut, Megaphone, Trash2, Trophy, UserRound } from "lucide-react";
 import { motion } from "motion/react";
 import GradientAvatar from "./GradientAvatar.tsx";
 import rapidIcon from "./assets/rapid.png";
@@ -150,8 +150,19 @@ export default function UserDashboard(props: { onRequireAuth?: () => void }) {
     const [errorMessage, setErrorMessage] = useState("");
     const [isLoading, setIsLoading] = useState(true);
     const [isSigningOut, setIsSigningOut] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+    const [deleteError, setDeleteError] = useState("");
     const tournament: TournamentView | null = null;
     const { onRequireAuth } = props;
+
+    function redirectToLogin() {
+        if (onRequireAuth) {
+            onRequireAuth();
+        } else {
+            window.location.replace("/login");
+        }
+    }
 
     useEffect(() => {
         let cancelled = false;
@@ -218,10 +229,34 @@ export default function UserDashboard(props: { onRequireAuth?: () => void }) {
         } catch {
             // Redirect to login even if request fails
         }
-        if (onRequireAuth) {
-            onRequireAuth();
-        } else {
-            window.location.replace("/login");
+        redirectToLogin();
+    }
+
+    async function handleDeleteAccount() {
+        setDeleteError("");
+        setIsDeletingAccount(true);
+        try {
+            const response = await fetch(`${BACKEND_URL}/api/auth/account`, {
+                method: "DELETE",
+                credentials: "include",
+            });
+
+            if (response.status === 401) {
+                redirectToLogin();
+                return;
+            }
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                setDeleteError(data.error || "Could not delete your account.");
+                setIsDeletingAccount(false);
+                return;
+            }
+
+            redirectToLogin();
+        } catch {
+            setDeleteError("Could not reach the server. Is the backend running?");
+            setIsDeletingAccount(false);
         }
     }
 
@@ -359,6 +394,23 @@ export default function UserDashboard(props: { onRequireAuth?: () => void }) {
                                         <RatingBadge label="Bullet" value={user.player.bullet} icon={bulletIcon} />
                                     </div>
                                 )}
+
+                                <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+                                    <p className="text-xs text-mc-text-muted">
+                                        Permanently remove your profile and ratings.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setDeleteError("");
+                                            setShowDeleteModal(true);
+                                        }}
+                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-red-400/20 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:border-red-400/40 hover:bg-red-500/20"
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                        Delete account
+                                    </button>
+                                </div>
                             </motion.section>
 
                             {/* C. Tournament Status Card */}
@@ -447,6 +499,68 @@ export default function UserDashboard(props: { onRequireAuth?: () => void }) {
                     </>
                 )}
             </div>
+
+            {showDeleteModal && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="delete-account-title"
+                >
+                    <div
+                        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                        onClick={() => {
+                            if (!isDeletingAccount) setShowDeleteModal(false);
+                        }}
+                    />
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.18 }}
+                        className="card relative z-10 flex w-full max-w-md flex-col gap-4 border-white/15 p-6 shadow-2xl"
+                    >
+                        <div className="flex items-start gap-3">
+                            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-red-400/30 bg-red-500/15 text-red-300">
+                                <Trash2 className="size-5" />
+                            </span>
+                            <div>
+                                <h2 id="delete-account-title" className="text-lg font-semibold text-white">
+                                    Delete account?
+                                </h2>
+                                <p className="mt-1 text-sm leading-relaxed text-mc-text-secondary">
+                                    This permanently deletes your Midnight Chess account and signs you out. You can register again anytime.
+                                </p>
+                            </div>
+                        </div>
+
+                        {deleteError && (
+                            <p className="rounded-lg border border-red-400/25 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                                {deleteError}
+                            </p>
+                        )}
+
+                        <div className="mt-1 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+                            <button
+                                type="button"
+                                className="btn btn-outline text-sm"
+                                onClick={() => setShowDeleteModal(false)}
+                                disabled={isDeletingAccount}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-danger text-sm hover:brightness-110"
+                                onClick={handleDeleteAccount}
+                                disabled={isDeletingAccount}
+                            >
+                                <Trash2 className="size-4" />
+                                {isDeletingAccount ? "Deleting…" : "Delete account"}
+                            </button>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
         </div>
     );
 }
