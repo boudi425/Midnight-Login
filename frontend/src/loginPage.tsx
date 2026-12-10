@@ -141,15 +141,6 @@ export default function LoginPage(props: { onOpenDashboard?: () => void }) {
                     ) : (
                         <div className="flex flex-col gap-2">
                             <p className="verified-btn flex items-center justify-center gap-2">Discord account connected! <CircleCheck /></p>
-                            {discordData?.player && (
-                                <button
-                                    type="button"
-                                    className="btn btn-outline w-full"
-                                    onClick={() => props.onOpenDashboard ? props.onOpenDashboard() : (window.location.href = "/user")}
-                                >
-                                    Go to Dashboard
-                                </button>
-                            )}
                         </div>
                     )}
                 </div>
