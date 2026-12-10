@@ -157,7 +157,7 @@ export default function UserDashboard(props: { onRequireAuth?: () => void }) {
         let cancelled = false;
         async function loadUser() {
             try {
-                const response = await fetch(`${BACKEND_URL}/api/auth/discord/userTest`, {
+                const response = await fetch(`${BACKEND_URL}/api/auth/discord/me`, {
                     credentials: "include",
                 });
                 if (cancelled) return;
