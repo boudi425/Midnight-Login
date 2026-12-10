@@ -31,7 +31,6 @@ export default function App() {
   const openDashboard = useCallback(() => navigate("/admin/players"), [navigate]);
   const leaveDashboard = useCallback(() => navigate("/admin"), [navigate]);
   const openLogin = useCallback(() => navigate("/login"), [navigate]);
-  const openUserDashboard = useCallback(() => navigate("/user"), [navigate]);
 
   if (path === "/admin" || path === "/admin/") {
     return <AdminLogin onGranted={openDashboard} />;
