@@ -1,5 +1,6 @@
 export type dataRes = {
     body_data: {
+        id: number,
         username: string,
         full_name: string,
         avatar: string,
@@ -20,9 +21,7 @@ import bullet from "./assets/bullet.png";
 import chess_com from "./assets/chess_com_png.png";
 import lichess from "./assets/lichess.png";
 import { useState, useEffect } from "react";
-
-
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
+import { BACKEND_URL } from "./config.ts";
 
 export default function PopUP(props: {data: dataRes | null, visible: boolean, func: () => void}) {
     const [errorMsg, setErrorMsg] = useState("");
@@ -62,7 +61,7 @@ export default function PopUP(props: {data: dataRes | null, visible: boolean, fu
             setConfirmed(true);
         } catch (err: any) {
             if (err.name === "AbortError") {
-                setErrorMsg("Confirm request timed out — is the backend running at localhost:3000?");
+                setErrorMsg("Confirm request timed out — please try again or check that the backend is reachable.");
             } else {
                 console.error("PopUP: confirmUser error:", err);
                 setErrorMsg("Failed to confirm account");
@@ -97,7 +96,10 @@ export default function PopUP(props: {data: dataRes | null, visible: boolean, fu
                         </div>
                     </div>
                     <div className="flex items-center justify-center gap-4 mt-2 w-full">
-                        <button className="btn btn-primary flex-1" onClick={props.func}>Close</button>
+                        <button className="btn btn-primary flex-1" onClick={() => {
+                            props.func();
+                            window.location.href = "/user";
+                        }}>Close</button>
                     </div>
                 </motion.div>
             ) :

@@ -43,12 +43,16 @@ export async function adminLoginController(req, res) {
     }
 }
 
+export function requireAdmin(req, res, next) {
+    const token = readToken(req);
+    if (!sessionIsValid(token)) {
+        return res.status(401).json({ error: "Unauthorized" });
+    }
+    return next();
+}
+
 export async function adminPlayersController(req, res) {
     try {
-        const token = readToken(req);
-        if (!sessionIsValid(token)) {
-            return res.status(401).json({ error: "Unauthorized" });
-        }
         const result = await db.execute(
             "SELECT username, platform_username, platform, rapid, blitz, bullet FROM application_users ORDER BY username ASC"
         );

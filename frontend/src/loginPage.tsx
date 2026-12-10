@@ -1,13 +1,27 @@
-import { Mars, Venus } from "lucide-react";
+import { CircleCheck, Mars, Venus } from "lucide-react";
 import chessLogo from "./assets/chess.png";
 import Popup from "./cardPopup.tsx"
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import type { dataRes } from "./cardPopup.tsx"
+import { BACKEND_URL } from "./config.ts";
 
+type DiscordSession = {
+    id: string;
+    username: string;
+    avatar: string | null;
+    player?: {
+        platform: string;
+        platform_username: string;
+        rapid: number;
+        blitz: number;
+        bullet: number;
+    } | null;
+};
 
-export default function LoginPage( props: { ref: React.Ref<HTMLDivElement> }) {
-    const [discordUsername, setDiscordUsername] = useState("");
+export default function LoginPage(props: { onOpenDashboard?: () => void }) {
+    const [discordVerified, setDiscordVerified] = useState(false);
+    const [discordData, setDiscordData] = useState<DiscordSession | null>(null);
     const [activeGender, setActiveGender] = useState<"male" | "female" | null>(null);
     const [activePlatform, setActivePlatform] = useState<"chess.com" | "lichess" | null>(null);
     const [chessUsername, setChessUsername] = useState("");
@@ -16,10 +30,41 @@ export default function LoginPage( props: { ref: React.Ref<HTMLDivElement> }) {
     const [response, setResponse] = useState<dataRes | null>(null);
     const [showPopUp, setShowPopUp] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("discord") === "connected") {
+            window.history.replaceState({}, "", window.location.pathname);
+        }
+
+        let cancelled = false;
+        async function loadUserDiscord() {
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/auth/discord/me`, {
+                    credentials: "include",
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (cancelled || !data?.id) return;
+                setDiscordData(data);
+                setDiscordVerified(true);
+            } catch {
+                // Ignore initial session check errors on login page
+            }
+        }
+        loadUserDiscord();
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
     async function submitForm(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        // Handle form submission logic here
-        console.log("Form submitted");
+        if (!discordData) {
+            setErrorMessage("Please connect your Discord account first");
+            setShowError(true);
+            return;
+        }
         if (!activeGender || !activePlatform) {
             setErrorMessage("Please select a gender and platform");
             setShowError(true);
@@ -28,14 +73,12 @@ export default function LoginPage( props: { ref: React.Ref<HTMLDivElement> }) {
         setShowError(false);
         setIsLoading(true);
         const formData = {
-            username: discordUsername,
+            discord: discordData,
             gender: activeGender,
             platform: activePlatform,
             platform_username: chessUsername,
-        }
-        // const { username, gender, platform, platform_username } = req.body;
-        const URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
-        const data = await fetch(`${URL}/api/add`, {
+        };
+        const data = await fetch(`${BACKEND_URL}/api/add`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -50,15 +93,11 @@ export default function LoginPage( props: { ref: React.Ref<HTMLDivElement> }) {
             return;
         }
         const realData = await data.json();
-        console.log("LoginPage: submitForm success, response:", realData);
         setShowPopUp(true);
         setResponse(realData);
         setIsLoading(false);
-        console.log("LoginPage: showPopUp set to true");
-        console.log(formData);
     }
     function closePopUp(): void {
-        setDiscordUsername("");
         setActiveGender(null);
         setActivePlatform(null);
         setChessUsername("");
@@ -66,13 +105,16 @@ export default function LoginPage( props: { ref: React.Ref<HTMLDivElement> }) {
         setShowError(false);
         setResponse(null);
         setShowPopUp(false);
+        
     }
     function handleAdminClick() {
         window.location.href = "/admin";
     }
-    console.log(activeGender);
+    async function handleDiscordConnect() {
+        window.location.href = `${BACKEND_URL}/api/auth/discord`;
+    }
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center px-4 gap-4 relative" ref={props.ref}>
+        <div className="flex min-h-screen flex-col items-center justify-center px-4 gap-4 relative">
             {isLoading && (
                 <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center z-50">
                     <div className="flex gap-2">
@@ -90,9 +132,26 @@ export default function LoginPage( props: { ref: React.Ref<HTMLDivElement> }) {
             <form className="card w-full min-h-100 px-4 py-6 gap-4 mt-4 max-w-lg" onSubmit={submitForm}>
                 <div className="flex flex-col gap-2 mt-4">
                     <p className="text-lg text-white ml-1">
-                        Enter your discord username or ID <span className="text-red-500">*</span>
+                        Connect your Discord account <span className="text-red-500">*</span>
                     </p>
-                    <input className="input input-bordered w-full" id="discord-username" placeholder="Discord Username or ID" required value={discordUsername} onChange={(e) => setDiscordUsername(e.target.value)}></input>
+                    {!discordVerified ? (
+                        <button type="button" className="authorize-btn" onClick={handleDiscordConnect}>
+                            Connect Discord
+                        </button>
+                    ) : (
+                        <div className="flex flex-col gap-2">
+                            <p className="verified-btn flex items-center justify-center gap-2">Discord account connected! <CircleCheck /></p>
+                            {discordData?.player && (
+                                <button
+                                    type="button"
+                                    className="btn btn-outline w-full"
+                                    onClick={() => props.onOpenDashboard ? props.onOpenDashboard() : (window.location.href = "/user")}
+                                >
+                                    Go to Dashboard
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
                 <div className="flex flex-col gap-2 mt-4">
                     <p className="text-lg text-white ml-1">

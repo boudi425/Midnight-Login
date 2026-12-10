@@ -1,13 +1,20 @@
-import { LogOut, Users } from "lucide-react";
+import { LogOut, Megaphone, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import rapidIcon from "./assets/rapid.png";
 import blitzIcon from "./assets/blitz.png";
 import bulletIcon from "./assets/bullet.png";
 import chessCom from "./assets/chess_com_png.png";
+import { BACKEND_URL } from "./config.ts";
+import {
+    ANNOUNCEMENT_BADGE_STYLES,
+    ANNOUNCEMENT_TYPES,
+    formatAnnouncementDate,
+    type Announcement,
+    type AnnouncementType,
+} from "./announcements.ts";
 
 const TOKEN_KEY = "midnight_admin_token";
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
 
 export type Player = {
     username: string;
@@ -39,35 +46,58 @@ function Rating({ label, value, icon }: { label: string; value: number; icon: st
 }
 
 export default function AdminDashboard(props: { onExit: () => void }) {
+    const { onExit } = props;
+    const [activeTab, setActiveTab] = useState<"players" | "announcements">("players");
     const [players, setPlayers] = useState<Player[]>([]);
+    const [announcements, setAnnouncements] = useState<Announcement[]>([]);
     const [errorMessage, setErrorMessage] = useState("");
     const [isLoading, setIsLoading] = useState(true);
+
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const [title, setTitle] = useState("");
+    const [content, setContent] = useState("");
+    const [type, setType] = useState<AnnouncementType>("General");
+    const [formError, setFormError] = useState("");
+    const [isSaving, setIsSaving] = useState(false);
+    const [deletingId, setDeletingId] = useState<number | null>(null);
 
     useEffect(() => {
         const token = sessionStorage.getItem(TOKEN_KEY);
         if (!token) {
-            props.onExit();
+            onExit();
             return;
         }
         let cancelled = false;
-        async function loadPlayers() {
+        async function loadData() {
             try {
-                const response = await fetch(`${BACKEND_URL}/api/admin/players`, {
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-                const data = await response.json();
+                const [playersRes, announcementsRes] = await Promise.all([
+                    fetch(`${BACKEND_URL}/api/admin/players`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    }),
+                    fetch(`${BACKEND_URL}/api/announcements`),
+                ]);
+
                 if (cancelled) return;
-                if (response.status === 401) {
+                if (playersRes.status === 401) {
                     sessionStorage.removeItem(TOKEN_KEY);
-                    props.onExit();
+                    onExit();
                     return;
                 }
-                if (!response.ok) {
-                    setErrorMessage(data.error || "Could not load players");
+
+                const playersData = await playersRes.json();
+                if (!playersRes.ok) {
+                    setErrorMessage(playersData.error || "Could not load players");
                     setIsLoading(false);
                     return;
                 }
-                setPlayers(data.players ?? []);
+
+                const announcementsData = announcementsRes.ok
+                    ? await announcementsRes.json().catch(() => ({ announcements: [] }))
+                    : { announcements: [] };
+
+                if (cancelled) return;
+                setPlayers(playersData.players ?? []);
+                setAnnouncements(announcementsData.announcements ?? []);
                 setIsLoading(false);
             } catch {
                 if (cancelled) return;
@@ -75,25 +105,143 @@ export default function AdminDashboard(props: { onExit: () => void }) {
                 setIsLoading(false);
             }
         }
-        loadPlayers();
+        loadData();
         return () => {
             cancelled = true;
         };
-    }, [props.onExit]);
+    }, [onExit]);
 
     function signOut() {
         sessionStorage.removeItem(TOKEN_KEY);
-        props.onExit();
+        onExit();
+    }
+
+    function resetForm() {
+        setEditingId(null);
+        setTitle("");
+        setContent("");
+        setType("General");
+        setFormError("");
+    }
+
+    function startEdit(announcement: Announcement) {
+        setEditingId(announcement.id);
+        setTitle(announcement.title);
+        setContent(announcement.content);
+        setType(announcement.type);
+        setFormError("");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function handleSaveAnnouncement(e: React.FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        if (!token) {
+            onExit();
+            return;
+        }
+
+        setFormError("");
+        setIsSaving(true);
+        try {
+            const isEditing = editingId !== null;
+            const endpoint = isEditing
+                ? `${BACKEND_URL}/api/admin/announcements/${editingId}`
+                : `${BACKEND_URL}/api/admin/announcements`;
+
+            const response = await fetch(endpoint, {
+                method: isEditing ? "PUT" : "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ title, content, type }),
+            });
+
+            if (response.status === 401) {
+                sessionStorage.removeItem(TOKEN_KEY);
+                onExit();
+                return;
+            }
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                setFormError(data.error || "Could not save announcement");
+                setIsSaving(false);
+                return;
+            }
+
+            const saved: Announcement = data.announcement;
+            if (isEditing) {
+                setAnnouncements((prev) =>
+                    prev.map((item) => (item.id === saved.id ? saved : item))
+                );
+            } else {
+                setAnnouncements((prev) => [saved, ...prev]);
+            }
+            resetForm();
+        } catch {
+            setFormError("Could not reach the server. Is the backend running?");
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    async function handleDeleteAnnouncement(id: number) {
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        if (!token) {
+            onExit();
+            return;
+        }
+
+        setFormError("");
+        setDeletingId(id);
+        try {
+            const response = await fetch(`${BACKEND_URL}/api/admin/announcements/${id}`, {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            if (response.status === 401) {
+                sessionStorage.removeItem(TOKEN_KEY);
+                onExit();
+                return;
+            }
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                setFormError(data.error || "Could not delete announcement");
+                setDeletingId(null);
+                return;
+            }
+
+            setAnnouncements((prev) => prev.filter((item) => item.id !== id));
+            if (editingId === id) {
+                resetForm();
+            }
+        } catch {
+            setFormError("Could not reach the server. Is the backend running?");
+        } finally {
+            setDeletingId(null);
+        }
     }
 
     return (
         <div className="min-h-screen px-4 py-8 sm:px-6 lg:px-10">
-            <header className="mx-auto mb-8 flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <header className="mx-auto mb-6 flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <p className="text-sm tracking-wide text-mc-text-muted">Midnight Chess</p>
-                    <h1 className="mt-1 text-3xl font-semibold text-white">Players</h1>
+                    <h1 className="mt-1 text-3xl font-semibold text-white">
+                        {activeTab === "players" ? "Players" : "Announcements"}
+                    </h1>
                     <p className="mt-1 text-sm text-mc-text-secondary">
-                        {isLoading ? "Loading roster…" : `${players.length} registered ${players.length === 1 ? "player" : "players"}`}
+                        {isLoading
+                            ? "Loading admin data…"
+                            : activeTab === "players"
+                              ? `${players.length} registered ${players.length === 1 ? "player" : "players"}`
+                              : `${announcements.length} published ${announcements.length === 1 ? "announcement" : "announcements"}`}
                     </p>
                 </div>
                 <button className="btn btn-outline w-full sm:w-auto" type="button" onClick={signOut}>
@@ -101,6 +249,25 @@ export default function AdminDashboard(props: { onExit: () => void }) {
                     Sign out
                 </button>
             </header>
+
+            <div className="mx-auto mb-8 flex max-w-6xl gap-2">
+                <button
+                    type="button"
+                    onClick={() => setActiveTab("players")}
+                    className={`btn text-sm ${activeTab === "players" ? "btn-primary" : "btn-outline"}`}
+                >
+                    <Users className="size-4" />
+                    Players ({players.length})
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setActiveTab("announcements")}
+                    className={`btn text-sm ${activeTab === "announcements" ? "btn-primary" : "btn-outline"}`}
+                >
+                    <Megaphone className="size-4" />
+                    Announcements ({announcements.length})
+                </button>
+            </div>
 
             {isLoading && (
                 <div className="mx-auto flex max-w-6xl justify-center py-24">
@@ -116,7 +283,7 @@ export default function AdminDashboard(props: { onExit: () => void }) {
                 <p className="mx-auto max-w-6xl text-center text-red-400">{errorMessage}</p>
             )}
 
-            {!isLoading && !errorMessage && players.length === 0 && (
+            {!isLoading && !errorMessage && activeTab === "players" && players.length === 0 && (
                 <div className="card mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-12 text-center">
                     <Users className="size-8 text-mc-text-muted" />
                     <p className="text-lg text-white">No players yet</p>
@@ -124,7 +291,7 @@ export default function AdminDashboard(props: { onExit: () => void }) {
                 </div>
             )}
 
-            {!isLoading && !errorMessage && players.length > 0 && (
+            {!isLoading && !errorMessage && activeTab === "players" && players.length > 0 && (
                 <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {players.map((player, index) => {
                         const isChessCom = player.platform === "chess.com";
@@ -154,6 +321,156 @@ export default function AdminDashboard(props: { onExit: () => void }) {
                             </motion.article>
                         );
                     })}
+                </div>
+            )}
+
+            {!isLoading && !errorMessage && activeTab === "announcements" && (
+                <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 lg:grid-cols-5">
+                    <form
+                        onSubmit={handleSaveAnnouncement}
+                        className="card flex h-fit flex-col gap-4 p-5 sm:p-6 lg:col-span-2"
+                    >
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="text-lg font-semibold text-white">
+                                {editingId !== null ? "Edit Announcement" : "New Announcement"}
+                            </h2>
+                            {editingId !== null && (
+                                <button
+                                    type="button"
+                                    onClick={resetForm}
+                                    className="text-xs text-mc-text-secondary hover:text-white"
+                                >
+                                    Cancel edit
+                                </button>
+                            )}
+                        </div>
+
+                        <div>
+                            <label className="form-label" htmlFor="announcement-title">Title</label>
+                            <input
+                                id="announcement-title"
+                                className="input"
+                                type="text"
+                                maxLength={150}
+                                required
+                                placeholder="e.g. Friday Rapid Swiss Registration Open"
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                            />
+                        </div>
+
+                        <div>
+                            <span className="form-label">Type</span>
+                            <div className="grid grid-cols-3 gap-2">
+                                {ANNOUNCEMENT_TYPES.map((option) => {
+                                    const active = type === option;
+                                    return (
+                                        <button
+                                            key={option}
+                                            type="button"
+                                            onClick={() => setType(option)}
+                                            className={`rounded-lg border px-3 py-2 text-xs font-medium transition-all ${
+                                                active
+                                                    ? ANNOUNCEMENT_BADGE_STYLES[option]
+                                                    : "border-white/10 bg-white/[0.03] text-mc-text-secondary hover:border-white/20 hover:text-white"
+                                            }`}
+                                        >
+                                            {option}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="form-label" htmlFor="announcement-content">Content</label>
+                            <textarea
+                                id="announcement-content"
+                                className="input form-textarea min-h-32 resize-y"
+                                maxLength={2000}
+                                required
+                                placeholder="Write a short update for Midnight Chess players..."
+                                value={content}
+                                onChange={(e) => setContent(e.target.value)}
+                            />
+                        </div>
+
+                        {formError && (
+                            <p className="text-sm text-red-400">{formError}</p>
+                        )}
+
+                        <button
+                            type="submit"
+                            className="btn btn-primary w-full"
+                            disabled={isSaving}
+                        >
+                            <Plus className="size-4" />
+                            {isSaving
+                                ? "Saving…"
+                                : editingId !== null
+                                  ? "Save Changes"
+                                  : "Publish Announcement"}
+                        </button>
+                    </form>
+
+                    <div className="flex flex-col gap-4 lg:col-span-3">
+                        {announcements.length === 0 ? (
+                            <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
+                                <Megaphone className="size-8 text-mc-text-muted" />
+                                <p className="text-lg text-white">No announcements published</p>
+                                <p className="text-sm text-mc-text-secondary">
+                                    Use the form to share tournament updates or important notices.
+                                </p>
+                            </div>
+                        ) : (
+                            announcements.map((item) => (
+                                <article
+                                    key={item.id}
+                                    className={`card flex flex-col gap-3 p-5 ${
+                                        item.type === "Important"
+                                            ? "border-amber-400/35 bg-gradient-to-br from-amber-500/[0.08] via-mc-bg-surface to-violet-500/[0.06]"
+                                            : ""
+                                    }`}
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span
+                                                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${ANNOUNCEMENT_BADGE_STYLES[item.type]}`}
+                                            >
+                                                {item.type}
+                                            </span>
+                                            <span className="text-xs text-mc-text-muted">
+                                                {formatAnnouncementDate(item.created_at)}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => startEdit(item)}
+                                                className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-mc-text-secondary transition-colors hover:border-white/20 hover:text-white"
+                                            >
+                                                <Pencil className="size-3.5" />
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={deletingId === item.id}
+                                                onClick={() => handleDeleteAnnouncement(item.id)}
+                                                className="inline-flex items-center gap-1 rounded-lg border border-red-400/20 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-300 transition-colors hover:border-red-400/40 hover:bg-red-500/20 disabled:opacity-50"
+                                            >
+                                                <Trash2 className="size-3.5" />
+                                                {deletingId === item.id ? "Deleting…" : "Delete"}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <h3 className="text-base font-semibold text-white">{item.title}</h3>
+                                    <p className="whitespace-pre-line text-sm leading-relaxed text-mc-text-secondary">
+                                        {item.content}
+                                    </p>
+                                </article>
+                            ))
+                        )}
+                    </div>
                 </div>
             )}
         </div>

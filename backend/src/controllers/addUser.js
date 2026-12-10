@@ -2,22 +2,15 @@ import db from "../config/database.js";
 import dotenv from "dotenv";
 dotenv.config();
 
-const Chess_com_URL = "https://api.chess.com/pub/";
-const Lichess_URL = "https://lichess.org/api/";
-let URL = ""
+const Chess_com_URL = (process.env.Chess_com_URL || "https://api.chess.com/pub/").replace(/\/?$/, "/");
+const Lichess_URL = (process.env.Lichess_URL || "https://lichess.org/api/").replace(/\/?$/, "/");
 export async function usersController(req, res) {
     try {
-        let { username, gender, platform, platform_username } = req.body;
-        console.log(username, gender, platform, platform_username)
-        username = username.trim().toLowerCase();
+        let {discord, gender, platform, platform_username } = req.body;
+        console.log(discord, gender, platform, platform_username);
         platform_username = platform_username.trim().toLowerCase();
-        if (!username || !gender || !platform || !platform_username) {
+        if (!gender || !platform || !platform_username) {
             return res.status(400).json({ error: "Missing required fields" });
-        }
-        const users = await db.execute("SELECT * FROM application_users WHERE username = ?", [username]);
-        if (users.rows.length > 0) {
-            console.log("Username already exists");
-            return res.status(400).json({ error: "Username already exists" });
         }
     
     if (platform === "chess.com") {
@@ -39,7 +32,8 @@ export async function usersController(req, res) {
         const blitz = ratingStats.chess_blitz?.best?.rating || 400;
         const bullet = ratingStats.chess_bullet?.best?.rating || 400;
         const body_data = {
-            username: username,
+            id: discord.id,
+            username: discord.username,
             full_name: name,
             avatar: avatar || "https://www.chess.com/bundles/web/images/user-image.007dad08.svg",
             gender: gender,
@@ -64,9 +58,10 @@ export async function usersController(req, res) {
         const blitz = data.perfs ? data.perfs.blitz.rating : 400;
         const bullet = data.perfs ? data.perfs.bullet.rating : 400;
         const body_data = {
-            username: username,
-            full_name: username,
-            avatar: null,
+            id: discord.id,
+            username: discord.username,
+            full_name: discord.username,
+            avatar: "https://www.chess.com/bundles/web/images/user-image.007dad08.svg",
             gender: gender,
             platform: platform,
             platform_username: platform_username,
@@ -83,12 +78,12 @@ export async function usersController(req, res) {
     }
 }
 export async function confirmController(req, res) {
-    const { confirmation, username, full_name, gender, platform, platform_username, rapid, blitz, bullet } = req.body;
+    const { confirmation, id, username, full_name, gender, platform, platform_username, rapid, blitz, bullet } = req.body;
     try {
         if (confirmation) {
             await db.execute(
-                "INSERT INTO application_users (username, full_name, gender, platform, platform_username, rapid, blitz, bullet) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                [username, full_name || null, gender, platform, platform_username, rapid, blitz, bullet]
+                "INSERT INTO application_users (discord_id, username, full_name, gender, platform, platform_username, rapid, blitz, bullet) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [id, username, full_name || null, gender, platform, platform_username, rapid, blitz, bullet]
             );
             return res.status(201).json({ success: true });
         

@@ -1,9 +1,9 @@
 import { LockKeyhole } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
+import { BACKEND_URL } from "./config.ts";
 
 const TOKEN_KEY = "midnight_admin_token";
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
 export default function AdminLogin(props: { onGranted: () => void }) {
     const [password, setPassword] = useState("");
     const [errorMessage, setErrorMessage] = useState("");

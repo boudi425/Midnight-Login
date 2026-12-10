@@ -3,7 +3,10 @@ import { motion } from "motion/react";
 import LoginPage from "./loginPage.tsx";
 import AdminLogin from "./adminLogin.tsx";
 import AdminDashboard from "./adminDashboard.tsx";
-import { useCallback, useEffect, useRef, useState } from "react";
+import UserDashboard from "./userDashboard.tsx";
+import DiscordSuccess from "./discordSuccess.tsx";
+import TestPage from "./testPage.tsx";
+import { useCallback, useEffect, useState } from "react";
 
 function usePath() {
   const [path, setPath] = useState(window.location.pathname);
@@ -24,10 +27,11 @@ function usePath() {
 
 export default function App() {
   const { path, navigate } = usePath();
-  const loginPageRef = useRef<HTMLDivElement>(null);
 
   const openDashboard = useCallback(() => navigate("/admin/players"), [navigate]);
   const leaveDashboard = useCallback(() => navigate("/admin"), [navigate]);
+  const openLogin = useCallback(() => navigate("/login"), [navigate]);
+  const openUserDashboard = useCallback(() => navigate("/user"), [navigate]);
 
   if (path === "/admin" || path === "/admin/") {
     return <AdminLogin onGranted={openDashboard} />;
@@ -36,12 +40,22 @@ export default function App() {
   if (path === "/admin/players" || path === "/admin/players/") {
     return <AdminDashboard onExit={leaveDashboard} />;
   }
+  if (path === "/login" || path === "/login/") {
+    return <LoginPage onOpenDashboard={openUserDashboard} />;
+  }
+  if (path === "/user" || path === "/user/") {
+    return <UserDashboard onRequireAuth={openLogin} />;
+  }
+  if (path === "/test" || path === "/test/") {
+    return <TestPage />;
+  }
 
+  if (path === "/discord/success" || path === "/discord/success/") {
+    return <DiscordSuccess />
+  }
 
   function handleStartClick() {
-    if (loginPageRef.current) {
-      loginPageRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    window.location.href = "/login"
   }
   return (
     <>
@@ -77,7 +91,6 @@ export default function App() {
           </motion.div>
         </div>
       </div>
-      <LoginPage ref={loginPageRef} />
       <footer className="flex flex-col md:flex-row items-center justify-center gap-2 bg-gray-900 py-4 text-sm text-white p-4">
         <p>© 2026 Midnight Chess. All rights reserved.</p>
         <p>Created with ❤️ by Barakota</p>
