@@ -11,14 +11,14 @@ const backendUrl = (
     process.env.BACKEND_URL || (isProduction ? "" : "http://localhost:3000")
 ).replace(/\/+$/, "");
 const redirectUri =
-    process.env.REDIRECT_URI ||
+    process.env.REDIRECT_URI5 ||
     process.env.DISCORD_REDIRECT_URI ||
     (backendUrl ? `${backendUrl}/api/auth/discord/callback` : "");
 const frontendUrl = (
     process.env.FRONTEND_URL || (isProduction ? "" : "http://localhost:5173")
 ).replace(/\/+$/, "");
-const clientId = process.env.CLIENT_ID;
-const clientSecret = process.env.CLIENT_SECRET;
+const clientId = process.env.CLIENT_ID5;
+const clientSecret = process.env.CLIENT_SECRET5;
 const cookieSameSite = isProduction ? (process.env.COOKIE_SAME_SITE || "none") : "lax";
 
 discordLoginRouter.get("/discord", (req, res) => {
