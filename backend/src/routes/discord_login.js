@@ -95,8 +95,8 @@ discordLoginRouter.get("/discord/callback", async (req, res) => {
             if (err) {
                 return res.status(500).send("session error");
             }
-            res.redirect(`${frontendUrl}/login?discord=connected`);
         })
+        res.redirect(`${frontendUrl}/login?discord=connected`);
     } catch (error) {
         console.error("Error during Discord OAuth callback:", error);
         return res.status(500).send("Internal Server Error");
