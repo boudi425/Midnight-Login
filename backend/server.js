@@ -6,10 +6,12 @@ import cors from "cors";
 import { userRouter } from "./src/routes/add.js";
 import { adminRouter } from "./src/routes/admin.js";
 import { discordLoginRouter } from "./src/routes/discord_login.js";
+import { tournamentRouter } from "./src/routes/tournaments.js";
 import cookieParser from "cookie-parser";
 import session from "express-session";
 import { SESSION_TTL_MS, TursoSessionStore, initSessionTable } from "./src/config/sessionStore.js";
 import { initAnnouncementsTable } from "./src/controllers/announcements.js";
+import { initTournamentsTable } from "./src/controllers/tournaments.js";
 
 const app = express();
 const isProduction = process.env.NODE_ENV === "production";
@@ -71,10 +73,12 @@ await db.execute(`
 `)
 await initSessionTable();
 await initAnnouncementsTable();
+await initTournamentsTable();
 
 app.use("/api", userRouter);
 app.use("/api", adminRouter);
 app.use("/api/auth", discordLoginRouter);
+app.use("/api", tournamentRouter);
 
 console.log("Database initialized!");
 

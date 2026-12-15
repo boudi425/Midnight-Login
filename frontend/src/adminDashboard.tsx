@@ -1,4 +1,4 @@
-import { LogOut, Megaphone, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ExternalLink, LogOut, Megaphone, Pencil, Plus, RefreshCw, Star, Trash2, Trophy, Users } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import rapidIcon from "./assets/rapid.png";
@@ -13,6 +13,13 @@ import {
     type Announcement,
     type AnnouncementType,
 } from "./announcements.ts";
+import {
+    TOURNAMENT_FORMAT_PRESETS,
+    TOURNAMENT_STATUS_BADGE_STYLES,
+    TOURNAMENT_STATUS_LABELS,
+    type TournamentRecord,
+    type TournamentStatusKind,
+} from "./tournaments.ts";
 
 const TOKEN_KEY = "midnight_admin_token";
 
@@ -47,9 +54,10 @@ function Rating({ label, value, icon }: { label: string; value: number; icon: st
 
 export default function AdminDashboard(props: { onExit: () => void }) {
     const { onExit } = props;
-    const [activeTab, setActiveTab] = useState<"players" | "announcements">("players");
+    const [activeTab, setActiveTab] = useState<"players" | "announcements" | "tournaments">("players");
     const [players, setPlayers] = useState<Player[]>([]);
     const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+    const [tournaments, setTournaments] = useState<TournamentRecord[]>([]);
     const [errorMessage, setErrorMessage] = useState("");
     const [isLoading, setIsLoading] = useState(true);
 
@@ -61,6 +69,20 @@ export default function AdminDashboard(props: { onExit: () => void }) {
     const [isSaving, setIsSaving] = useState(false);
     const [deletingId, setDeletingId] = useState<number | null>(null);
 
+    const [editingTournamentId, setEditingTournamentId] = useState<number | null>(null);
+    const [tournamentUrl, setTournamentUrl] = useState("");
+    const [tournamentTitle, setTournamentTitle] = useState("");
+    const [tournamentFormat, setTournamentFormat] = useState("Arena • Blitz");
+    const [tournamentTimeControl, setTournamentTimeControl] = useState("");
+    const [tournamentStatus, setTournamentStatus] = useState<TournamentStatusKind>("upcoming");
+    const [tournamentFeatured, setTournamentFeatured] = useState(true);
+    const [previewMessage, setPreviewMessage] = useState("");
+    const [isPreviewingTournament, setIsPreviewingTournament] = useState(false);
+    const [tournamentFormError, setTournamentFormError] = useState("");
+    const [isSavingTournament, setIsSavingTournament] = useState(false);
+    const [updatingTournamentId, setUpdatingTournamentId] = useState<number | null>(null);
+    const [deletingTournamentId, setDeletingTournamentId] = useState<number | null>(null);
+
     useEffect(() => {
         const token = sessionStorage.getItem(TOKEN_KEY);
         if (!token) {
@@ -70,15 +92,18 @@ export default function AdminDashboard(props: { onExit: () => void }) {
         let cancelled = false;
         async function loadData() {
             try {
-                const [playersRes, announcementsRes] = await Promise.all([
+                const [playersRes, announcementsRes, tournamentsRes] = await Promise.all([
                     fetch(`${BACKEND_URL}/api/admin/players`, {
                         headers: { Authorization: `Bearer ${token}` },
                     }),
                     fetch(`${BACKEND_URL}/api/announcements`),
+                    fetch(`${BACKEND_URL}/api/admin/tournaments`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    }),
                 ]);
 
                 if (cancelled) return;
-                if (playersRes.status === 401) {
+                if (playersRes.status === 401 || tournamentsRes.status === 401) {
                     sessionStorage.removeItem(TOKEN_KEY);
                     onExit();
                     return;
@@ -95,9 +120,14 @@ export default function AdminDashboard(props: { onExit: () => void }) {
                     ? await announcementsRes.json().catch(() => ({ announcements: [] }))
                     : { announcements: [] };
 
+                const tournamentsData = tournamentsRes.ok
+                    ? await tournamentsRes.json().catch(() => ({ tournaments: [] }))
+                    : { tournaments: [] };
+
                 if (cancelled) return;
                 setPlayers(playersData.players ?? []);
                 setAnnouncements(announcementsData.announcements ?? []);
+                setTournaments(tournamentsData.tournaments ?? []);
                 setIsLoading(false);
             } catch {
                 if (cancelled) return;
@@ -228,20 +258,234 @@ export default function AdminDashboard(props: { onExit: () => void }) {
         }
     }
 
+    function resetTournamentForm() {
+        setEditingTournamentId(null);
+        setTournamentUrl("");
+        setTournamentTitle("");
+        setTournamentFormat("Arena • Blitz");
+        setTournamentTimeControl("");
+        setTournamentStatus("upcoming");
+        setTournamentFeatured(true);
+        setPreviewMessage("");
+        setTournamentFormError("");
+    }
+
+    function startEditTournament(item: TournamentRecord) {
+        setEditingTournamentId(item.id);
+        setTournamentUrl(item.chesscom_url);
+        setTournamentTitle(item.title);
+        setTournamentFormat(item.format || "Arena • Blitz");
+        setTournamentTimeControl(item.time_control || "");
+        setTournamentStatus(item.status);
+        setTournamentFeatured(item.is_featured);
+        setPreviewMessage("");
+        setTournamentFormError("");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function handlePreviewTournament() {
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        if (!token) {
+            onExit();
+            return;
+        }
+        setTournamentFormError("");
+        setPreviewMessage("");
+        setIsPreviewingTournament(true);
+        try {
+            const response = await fetch(`${BACKEND_URL}/api/admin/tournaments/preview`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ url: tournamentUrl }),
+            });
+            if (response.status === 401) {
+                sessionStorage.removeItem(TOKEN_KEY);
+                onExit();
+                return;
+            }
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                setTournamentFormError(data.error || "Could not inspect Chess.com tournament");
+                return;
+            }
+
+            setTournamentUrl(data.chesscom_url || tournamentUrl);
+            if (data.apiAvailable) {
+                if (data.title) setTournamentTitle(data.title);
+                if (data.format) setTournamentFormat(data.format);
+                if (data.time_control) setTournamentTimeControl(data.time_control);
+                if (data.status) setTournamentStatus(data.status);
+                setPreviewMessage(`Synced from Chess.com PubAPI (${data.playerCount} players indexed).`);
+            } else {
+                setPreviewMessage("Private or unindexed Chess.com event — Midnight Chess will use all registered Chess.com players as the roster.");
+            }
+        } catch {
+            setTournamentFormError("Could not reach the server. Is the backend running?");
+        } finally {
+            setIsPreviewingTournament(false);
+        }
+    }
+
+    async function handleSaveTournament(e: React.FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        if (!token) {
+            onExit();
+            return;
+        }
+        setTournamentFormError("");
+        setIsSavingTournament(true);
+        try {
+            const isEditing = editingTournamentId !== null;
+            const endpoint = isEditing
+                ? `${BACKEND_URL}/api/admin/tournaments/${editingTournamentId}`
+                : `${BACKEND_URL}/api/admin/tournaments`;
+
+            const response = await fetch(endpoint, {
+                method: isEditing ? "PUT" : "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    chesscom_url: tournamentUrl,
+                    title: tournamentTitle,
+                    format: tournamentFormat,
+                    time_control: tournamentTimeControl,
+                    status: tournamentStatus,
+                    is_featured: tournamentFeatured,
+                }),
+            });
+
+            if (response.status === 401) {
+                sessionStorage.removeItem(TOKEN_KEY);
+                onExit();
+                return;
+            }
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                setTournamentFormError(data.error || "Could not save tournament");
+                return;
+            }
+
+            const saved: TournamentRecord = data.tournament;
+            setTournaments((prev) => {
+                const updated = isEditing
+                    ? prev.map((item) => (item.id === saved.id ? saved : item))
+                    : [saved, ...prev];
+                return saved.is_featured
+                    ? updated.map((item) => ({ ...item, is_featured: item.id === saved.id }))
+                    : updated;
+            });
+            resetTournamentForm();
+        } catch {
+            setTournamentFormError("Could not reach the server. Is the backend running?");
+        } finally {
+            setIsSavingTournament(false);
+        }
+    }
+
+    async function handleQuickUpdateTournament(
+        item: TournamentRecord,
+        patch: Partial<Pick<TournamentRecord, "status" | "is_featured">>
+    ) {
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        if (!token) {
+            onExit();
+            return;
+        }
+        setUpdatingTournamentId(item.id);
+        setTournamentFormError("");
+        try {
+            const response = await fetch(`${BACKEND_URL}/api/admin/tournaments/${item.id}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(patch),
+            });
+            if (response.status === 401) {
+                sessionStorage.removeItem(TOKEN_KEY);
+                onExit();
+                return;
+            }
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                setTournamentFormError(data.error || "Could not update tournament");
+                return;
+            }
+            const saved: TournamentRecord = data.tournament;
+            setTournaments((prev) =>
+                prev.map((row) => {
+                    if (row.id === saved.id) return saved;
+                    return saved.is_featured ? { ...row, is_featured: false } : row;
+                })
+            );
+        } catch {
+            setTournamentFormError("Could not reach the server. Is the backend running?");
+        } finally {
+            setUpdatingTournamentId(null);
+        }
+    }
+
+    async function handleDeleteTournament(id: number) {
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        if (!token) {
+            onExit();
+            return;
+        }
+        setDeletingTournamentId(id);
+        setTournamentFormError("");
+        try {
+            const response = await fetch(`${BACKEND_URL}/api/admin/tournaments/${id}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (response.status === 401) {
+                sessionStorage.removeItem(TOKEN_KEY);
+                onExit();
+                return;
+            }
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                setTournamentFormError(data.error || "Could not delete tournament");
+                return;
+            }
+            setTournaments((prev) => prev.filter((item) => item.id !== id));
+            if (editingTournamentId === id) {
+                resetTournamentForm();
+            }
+        } catch {
+            setTournamentFormError("Could not reach the server. Is the backend running?");
+        } finally {
+            setDeletingTournamentId(null);
+        }
+    }
+
     return (
         <div className="min-h-screen px-4 py-8 sm:px-6 lg:px-10">
             <header className="mx-auto mb-6 flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <p className="text-sm tracking-wide text-mc-text-muted">Midnight Chess</p>
                     <h1 className="mt-1 text-3xl font-semibold text-white">
-                        {activeTab === "players" ? "Players" : "Announcements"}
+                        {activeTab === "players"
+                            ? "Players"
+                            : activeTab === "announcements"
+                              ? "Announcements"
+                              : "Tournaments"}
                     </h1>
                     <p className="mt-1 text-sm text-mc-text-secondary">
                         {isLoading
                             ? "Loading admin data…"
                             : activeTab === "players"
                               ? `${players.length} registered ${players.length === 1 ? "player" : "players"}`
-                              : `${announcements.length} published ${announcements.length === 1 ? "announcement" : "announcements"}`}
+                              : activeTab === "announcements"
+                                ? `${announcements.length} published ${announcements.length === 1 ? "announcement" : "announcements"}`
+                                : `${tournaments.length} linked ${tournaments.length === 1 ? "tournament" : "tournaments"}`}
                     </p>
                 </div>
                 <button className="btn btn-outline w-full sm:w-auto" type="button" onClick={signOut}>
@@ -250,7 +494,7 @@ export default function AdminDashboard(props: { onExit: () => void }) {
                 </button>
             </header>
 
-            <div className="mx-auto mb-8 flex max-w-6xl gap-2">
+            <div className="mx-auto mb-8 flex max-w-6xl flex-wrap gap-2">
                 <button
                     type="button"
                     onClick={() => setActiveTab("players")}
@@ -266,6 +510,14 @@ export default function AdminDashboard(props: { onExit: () => void }) {
                 >
                     <Megaphone className="size-4" />
                     Announcements ({announcements.length})
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setActiveTab("tournaments")}
+                    className={`btn text-sm ${activeTab === "tournaments" ? "btn-primary" : "btn-outline"}`}
+                >
+                    <Trophy className="size-4" />
+                    Tournaments ({tournaments.length})
                 </button>
             </div>
 
@@ -467,6 +719,259 @@ export default function AdminDashboard(props: { onExit: () => void }) {
                                     <p className="whitespace-pre-line text-sm leading-relaxed text-mc-text-secondary">
                                         {item.content}
                                     </p>
+                                </article>
+                            ))
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {!isLoading && !errorMessage && activeTab === "tournaments" && (
+                <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 lg:grid-cols-5">
+                    <form
+                        onSubmit={handleSaveTournament}
+                        className="card flex h-fit flex-col gap-4 p-5 sm:p-6 lg:col-span-2"
+                    >
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="text-lg font-semibold text-white">
+                                {editingTournamentId !== null ? "Edit Tournament" : "Link Chess.com Tournament"}
+                            </h2>
+                            {editingTournamentId !== null && (
+                                <button
+                                    type="button"
+                                    onClick={resetTournamentForm}
+                                    className="text-xs text-mc-text-secondary hover:text-white"
+                                >
+                                    Cancel edit
+                                </button>
+                            )}
+                        </div>
+
+                        <div>
+                            <label className="form-label" htmlFor="tournament-url">
+                                Chess.com Tournament URL or ID
+                            </label>
+                            <div className="flex gap-2">
+                                <input
+                                    id="tournament-url"
+                                    className="input flex-1"
+                                    type="text"
+                                    required
+                                    placeholder="https://www.chess.com/tournament/live/..."
+                                    value={tournamentUrl}
+                                    onChange={(e) => setTournamentUrl(e.target.value)}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={handlePreviewTournament}
+                                    disabled={isPreviewingTournament || !tournamentUrl.trim()}
+                                    className="btn btn-outline shrink-0 !px-3 text-xs"
+                                >
+                                    <RefreshCw className={`size-3.5 ${isPreviewingTournament ? "animate-spin" : ""}`} />
+                                    Fetch
+                                </button>
+                            </div>
+                            {previewMessage && (
+                                <p className="mt-1.5 text-xs text-indigo-300">{previewMessage}</p>
+                            )}
+                        </div>
+
+                        <div>
+                            <label className="form-label" htmlFor="tournament-title">Title</label>
+                            <input
+                                id="tournament-title"
+                                className="input"
+                                type="text"
+                                maxLength={150}
+                                required
+                                placeholder="e.g. Midnight Blitz Arena #1"
+                                value={tournamentTitle}
+                                onChange={(e) => setTournamentTitle(e.target.value)}
+                            />
+                        </div>
+
+                        <div>
+                            <span className="form-label">Format (Rapid / Blitz / Bullet)</span>
+                            <div className="grid grid-cols-2 gap-1.5">
+                                {TOURNAMENT_FORMAT_PRESETS.map((preset) => {
+                                    const active = tournamentFormat === preset;
+                                    return (
+                                        <button
+                                            key={preset}
+                                            type="button"
+                                            onClick={() => setTournamentFormat(preset)}
+                                            className={`rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors ${
+                                                active
+                                                    ? "border-indigo-400/45 bg-indigo-500/20 text-indigo-200"
+                                                    : "border-white/10 bg-white/[0.03] text-mc-text-secondary hover:border-white/20 hover:text-white"
+                                            }`}
+                                        >
+                                            {preset}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <label className="form-label" htmlFor="tournament-time-control">
+                                    Time Control
+                                </label>
+                                <input
+                                    id="tournament-time-control"
+                                    className="input"
+                                    type="text"
+                                    maxLength={40}
+                                    placeholder="e.g. 5+0 or 10+0"
+                                    value={tournamentTimeControl}
+                                    onChange={(e) => setTournamentTimeControl(e.target.value)}
+                                />
+                            </div>
+
+                            <div>
+                                <label className="form-label" htmlFor="tournament-status">
+                                    Status
+                                </label>
+                                <select
+                                    id="tournament-status"
+                                    className="input"
+                                    value={tournamentStatus}
+                                    onChange={(e) => setTournamentStatus(e.target.value as TournamentStatusKind)}
+                                >
+                                    <option value="upcoming">Upcoming</option>
+                                    <option value="in_progress">Live Now</option>
+                                    <option value="finished">Finished</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-white">
+                            <input
+                                type="checkbox"
+                                checked={tournamentFeatured}
+                                onChange={(e) => setTournamentFeatured(e.target.checked)}
+                                className="size-4 accent-indigo-500"
+                            />
+                            Show as active tournament on User Dashboard
+                        </label>
+
+                        {tournamentFormError && (
+                            <p className="text-sm text-red-400">{tournamentFormError}</p>
+                        )}
+
+                        <button
+                            type="submit"
+                            className="btn btn-primary w-full"
+                            disabled={isSavingTournament}
+                        >
+                            <Plus className="size-4" />
+                            {isSavingTournament
+                                ? "Saving…"
+                                : editingTournamentId !== null
+                                  ? "Save Tournament"
+                                  : "Publish Tournament"}
+                        </button>
+                    </form>
+
+                    <div className="flex flex-col gap-4 lg:col-span-3">
+                        {tournaments.length === 0 ? (
+                            <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
+                                <Trophy className="size-8 text-mc-text-muted" />
+                                <p className="text-lg text-white">No tournaments linked yet</p>
+                                <p className="text-sm text-mc-text-secondary">
+                                    Create a Rapid, Blitz, or Bullet tournament on Chess.com and paste its link here.
+                                </p>
+                            </div>
+                        ) : (
+                            tournaments.map((item) => (
+                                <article
+                                    key={item.id}
+                                    className={`card flex flex-col gap-3 p-5 ${
+                                        item.is_featured
+                                            ? "border-indigo-400/40 bg-gradient-to-br from-indigo-500/[0.09] via-mc-bg-surface to-emerald-500/[0.05]"
+                                            : ""
+                                    }`}
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span
+                                                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${TOURNAMENT_STATUS_BADGE_STYLES[item.status]}`}
+                                            >
+                                                {TOURNAMENT_STATUS_LABELS[item.status]}
+                                            </span>
+                                            {item.is_featured && (
+                                                <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-200">
+                                                    <Star className="size-3" />
+                                                    Featured
+                                                </span>
+                                            )}
+                                            <span className="text-xs text-mc-text-muted">
+                                                {item.format}
+                                                {item.time_control ? ` • ${item.time_control}` : ""}
+                                            </span>
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <a
+                                                href={item.chesscom_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-mc-text-secondary transition-colors hover:border-white/20 hover:text-white"
+                                            >
+                                                <ExternalLink className="size-3.5" />
+                                                Chess.com
+                                            </a>
+                                            <button
+                                                type="button"
+                                                onClick={() => startEditTournament(item)}
+                                                className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-mc-text-secondary transition-colors hover:border-white/20 hover:text-white"
+                                            >
+                                                <Pencil className="size-3.5" />
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={deletingTournamentId === item.id}
+                                                onClick={() => handleDeleteTournament(item.id)}
+                                                className="inline-flex items-center gap-1 rounded-lg border border-red-400/20 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-300 transition-colors hover:border-red-400/40 hover:bg-red-500/20 disabled:opacity-50"
+                                            >
+                                                <Trash2 className="size-3.5" />
+                                                {deletingTournamentId === item.id ? "Deleting…" : "Delete"}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <h3 className="text-base font-semibold text-white">{item.title}</h3>
+                                    <p className="truncate text-xs text-mc-text-muted">{item.chesscom_url}</p>
+
+                                    <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                                        {!item.is_featured && (
+                                            <button
+                                                type="button"
+                                                disabled={updatingTournamentId === item.id}
+                                                onClick={() => handleQuickUpdateTournament(item, { is_featured: true })}
+                                                className="rounded-lg border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-1 text-xs font-medium text-indigo-200 hover:bg-indigo-500/25 disabled:opacity-50"
+                                            >
+                                                Set Featured
+                                            </button>
+                                        )}
+                                        {(["upcoming", "in_progress", "finished"] as const).map((statusOption) => (
+                                            <button
+                                                key={statusOption}
+                                                type="button"
+                                                disabled={updatingTournamentId === item.id || item.status === statusOption}
+                                                onClick={() => handleQuickUpdateTournament(item, { status: statusOption })}
+                                                className={`rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+                                                    item.status === statusOption
+                                                        ? TOURNAMENT_STATUS_BADGE_STYLES[statusOption]
+                                                        : "border-white/10 bg-white/[0.03] text-mc-text-secondary hover:border-white/20 hover:text-white"
+                                                }`}
+                                            >
+                                                {TOURNAMENT_STATUS_LABELS[statusOption]}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </article>
                             ))
                         )}

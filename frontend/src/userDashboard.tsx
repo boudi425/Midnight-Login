@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { AlertCircle, CircleCheck, Clock, Flag, LogOut, Megaphone, Trash2, Trophy, UserRound } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { AlertCircle, CircleCheck, Clock, ExternalLink, Flag, LogOut, Megaphone, Trash2, Trophy, UserRound } from "lucide-react";
 import { motion } from "motion/react";
 import GradientAvatar from "./GradientAvatar.tsx";
+import LiveTournamentSection from "./components/LiveTournamentSection.tsx";
 import rapidIcon from "./assets/rapid.png";
 import blitzIcon from "./assets/blitz.png";
 import bulletIcon from "./assets/bullet.png";
@@ -12,6 +13,12 @@ import {
     formatAnnouncementDate,
     type Announcement,
 } from "./announcements.ts";
+import type {
+    ActiveTournamentInfo,
+    ActiveTournamentResponse,
+    TournamentPlayer,
+    ViewerTournamentStatus,
+} from "./tournaments.ts";
 
 type PlayerProfile = {
     platform: string;
@@ -29,11 +36,12 @@ type DiscordUser = {
 };
 
 type TournamentView =
-    | { status: "not_registered" }
+    | { status: "not_registered"; url?: string }
+    | { status: "lichess_account"; url?: string }
     | { status: "pending" }
-    | { status: "registered" }
-    | { status: "in_progress"; round?: number }
-    | { status: "completed" };
+    | { status: "registered"; title?: string; url?: string }
+    | { status: "in_progress"; round?: number; title?: string; url?: string }
+    | { status: "completed"; title?: string; url?: string };
 
 function discordAvatarUrl(user: DiscordUser) {
     if (!user.avatar) return undefined;
@@ -91,11 +99,35 @@ function TournamentStatus({ tournament }: { tournament: TournamentView | null })
 
     if (tournament.status === "not_registered") {
         return (
+            <div className="flex flex-col gap-3">
+                <StatusBlock
+                    icon={<UserRound className="size-5" />}
+                    tone="text-mc-text-secondary"
+                    title="Not registered"
+                    detail="Registration is open on Chess.com. Join the Midnight Chess tournament to appear in the live roster."
+                />
+                {tournament.url && (
+                    <a
+                        href={tournament.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-primary w-full text-sm"
+                    >
+                        Join on Chess.com
+                        <ExternalLink className="size-4" />
+                    </a>
+                )}
+            </div>
+        );
+    }
+
+    if (tournament.status === "lichess_account") {
+        return (
             <StatusBlock
                 icon={<UserRound className="size-5" />}
-                tone="text-mc-text-secondary"
-                title="Not registered"
-                detail="Registration is open. Join the next Midnight Chess tournament when you are ready."
+                tone="text-amber-300"
+                title="Chess.com tournament active"
+                detail="Your linked profile is on Lichess, so you can spectate Chess.com players below."
             />
         );
     }
@@ -117,19 +149,42 @@ function TournamentStatus({ tournament }: { tournament: TournamentView | null })
                 icon={<CircleCheck className="size-5" />}
                 tone="text-emerald-400"
                 title="Registered"
-                detail="Your place in the tournament is confirmed."
+                detail={
+                    tournament.title
+                        ? `Your place in ${tournament.title} is confirmed.`
+                        : "Your place in the tournament is confirmed."
+                }
             />
         );
     }
 
     if (tournament.status === "in_progress") {
         return (
-            <StatusBlock
-                icon={<Flag className="size-5" />}
-                tone="text-sky-300"
-                title="In progress"
-                detail={tournament.round ? `Current round: ${tournament.round}` : "A round is currently underway."}
-            />
+            <div className="flex flex-col gap-3">
+                <StatusBlock
+                    icon={<Flag className="size-5" />}
+                    tone="text-sky-300"
+                    title="In progress"
+                    detail={
+                        tournament.title
+                            ? `${tournament.title} is live now on Chess.com.`
+                            : tournament.round
+                              ? `Current round: ${tournament.round}`
+                              : "A round is currently underway."
+                    }
+                />
+                {tournament.url && (
+                    <a
+                        href={tournament.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-outline w-full text-sm"
+                    >
+                        Open Live Tournament
+                        <ExternalLink className="size-4" />
+                    </a>
+                )}
+            </div>
         );
     }
 
@@ -138,14 +193,43 @@ function TournamentStatus({ tournament }: { tournament: TournamentView | null })
             icon={<Trophy className="size-5" />}
             tone="text-violet-300"
             title="Completed"
-            detail="This tournament has finished."
+            detail={tournament.title ? `${tournament.title} has finished.` : "This tournament has finished."}
         />
     );
+}
+
+function mapViewerStatusToView(
+    tournament: ActiveTournamentInfo | null,
+    viewerStatus: ViewerTournamentStatus | null
+): TournamentView | null {
+    if (!tournament || !viewerStatus || viewerStatus.state === "no_tournament") {
+        return null;
+    }
+    if (viewerStatus.state === "lichess_account") {
+        return { status: "lichess_account", url: tournament.chesscom_url };
+    }
+    if (viewerStatus.state === "in_progress") {
+        return { status: "in_progress", title: tournament.title, url: tournament.chesscom_url };
+    }
+    if (viewerStatus.state === "completed") {
+        return { status: "completed", title: tournament.title, url: tournament.chesscom_url };
+    }
+    if (viewerStatus.state === "registered") {
+        return { status: "registered", title: tournament.title, url: tournament.chesscom_url };
+    }
+    if (viewerStatus.state === "not_registered" || viewerStatus.state === "no_profile") {
+        return { status: "not_registered", url: tournament.chesscom_url };
+    }
+    return null;
 }
 
 export default function UserDashboard(props: { onRequireAuth?: () => void }) {
     const [user, setUser] = useState<DiscordUser | null>(null);
     const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+    const [activeTournament, setActiveTournament] = useState<ActiveTournamentInfo | null>(null);
+    const [tournamentPlayers, setTournamentPlayers] = useState<TournamentPlayer[]>([]);
+    const [viewerStatus, setViewerStatus] = useState<ViewerTournamentStatus | null>(null);
+    const [isRefreshingTournament, setIsRefreshingTournament] = useState(false);
     const [showAllAnnouncements, setShowAllAnnouncements] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
     const [isLoading, setIsLoading] = useState(true);
@@ -153,8 +237,9 @@ export default function UserDashboard(props: { onRequireAuth?: () => void }) {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [isDeletingAccount, setIsDeletingAccount] = useState(false);
     const [deleteError, setDeleteError] = useState("");
-    const tournament: TournamentView | null = null;
     const { onRequireAuth } = props;
+
+    const tournament = mapViewerStatusToView(activeTournament, viewerStatus);
 
     function redirectToLogin() {
         if (onRequireAuth) {
@@ -192,11 +277,22 @@ export default function UserDashboard(props: { onRequireAuth?: () => void }) {
                     return;
                 }
 
-                const announcementsRes = await fetch(`${BACKEND_URL}/api/announcements`).catch(() => null);
+                const [announcementsRes, tournamentRes] = await Promise.all([
+                    fetch(`${BACKEND_URL}/api/announcements`).catch(() => null),
+                    fetch(`${BACKEND_URL}/api/tournaments/active`, {
+                        credentials: "include",
+                    }).catch(() => null),
+                ]);
+
                 const announcementsData =
                     announcementsRes && announcementsRes.ok
                         ? await announcementsRes.json().catch(() => ({ announcements: [] }))
                         : { announcements: [] };
+
+                const tournamentData: ActiveTournamentResponse | null =
+                    tournamentRes && tournamentRes.ok
+                        ? await tournamentRes.json().catch(() => null)
+                        : null;
 
                 if (cancelled) return;
                 setUser({
@@ -206,6 +302,9 @@ export default function UserDashboard(props: { onRequireAuth?: () => void }) {
                     player: data.player ?? null,
                 });
                 setAnnouncements(announcementsData.announcements ?? []);
+                setActiveTournament(tournamentData?.tournament ?? null);
+                setTournamentPlayers(tournamentData?.players ?? []);
+                setViewerStatus(tournamentData?.viewerStatus ?? null);
                 setIsLoading(false);
             } catch {
                 if (cancelled) return;
@@ -218,6 +317,45 @@ export default function UserDashboard(props: { onRequireAuth?: () => void }) {
             cancelled = true;
         };
     }, [onRequireAuth]);
+
+    const refreshTournament = useCallback(async () => {
+        setIsRefreshingTournament(true);
+        try {
+            const response = await fetch(`${BACKEND_URL}/api/tournaments/active`, {
+                credentials: "include",
+            });
+            if (response.status === 401) {
+                if (onRequireAuth) {
+                    onRequireAuth();
+                } else {
+                    window.location.replace("/login");
+                }
+                return;
+            }
+            if (!response.ok) return;
+            const tournamentData: ActiveTournamentResponse | null = await response.json().catch(() => null);
+            if (!tournamentData) return;
+            setActiveTournament(tournamentData.tournament ?? null);
+            setTournamentPlayers(tournamentData.players ?? []);
+            setViewerStatus(tournamentData.viewerStatus ?? null);
+        } catch {
+            // Keep existing tournament snapshot if background refresh fails
+        } finally {
+            setIsRefreshingTournament(false);
+        }
+    }, [onRequireAuth]);
+
+    useEffect(() => {
+        if (!user || activeTournament?.status !== "in_progress") {
+            return;
+        }
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState === "visible") {
+                void refreshTournament();
+            }
+        }, 25_000);
+        return () => window.clearInterval(intervalId);
+    }, [user, activeTournament?.status, refreshTournament]);
 
     async function handleSignOut() {
         setIsSigningOut(true);
@@ -424,6 +562,14 @@ export default function UserDashboard(props: { onRequireAuth?: () => void }) {
                                 <TournamentStatus tournament={tournament} />
                             </motion.section>
                         </div>
+
+                        {/* Live Chess.com Tournament & Spectate Cards */}
+                        <LiveTournamentSection
+                            tournament={activeTournament}
+                            players={tournamentPlayers}
+                            isRefreshing={isRefreshingTournament}
+                            onRefresh={refreshTournament}
+                        />
 
                         {/* D. Announcements Section */}
                         <motion.section
